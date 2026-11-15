@@ -180,6 +180,8 @@ describe('revealing', () => {
     expect(awake.at(-1)).toBe(true);
     await tick(0);
     expect(ritual.getState().failed[4]).toBe(false);
+    // Flutter behaviour: the first card after resume shows as soon as its reading is in
+    expect(ritual.getState().revealed).toBe(5);
     await tick(1800 * 8);
     expect(ritual.getState().revealed).toBe(12);
     expect(ritual.getState().phase).toBe('open');
@@ -202,6 +204,35 @@ describe('revealing', () => {
     await tick(1800 * 8);
     expect(ritual.getState().revealed).toBe(12);
     expect(vi.mocked(deps.fetchReading).mock.calls.map(([i]) => i)).toEqual([4]);
+  });
+
+  it('start() again while revealing keeps the 1800 ms pacing', async () => {
+    const { ritual, deps } = setup();
+    ritual.start();
+    await tick(DEAL_ALL);
+    expect(ritual.getState().revealed).toBe(1);
+    const fetches = vi.mocked(deps.fetchReading).mock.calls.length;
+    ritual.start();
+    await tick(1);
+    expect(ritual.getState().revealed).toBe(1);
+    await tick(1798);
+    expect(ritual.getState().revealed).toBe(1);
+    await tick(1);
+    expect(ritual.getState().revealed).toBe(2);
+    expect(vi.mocked(deps.fetchReading).mock.calls.length).toBe(fetches);
+    await tick(1800 * 10);
+    expect(ritual.getState().revealed).toBe(12);
+    expect(ritual.getState().phase).toBe('open');
+  });
+
+  it('start() again while dealing does not restart the deal timer', async () => {
+    const { ritual } = setup(undefined, { auto: false });
+    ritual.start();
+    await tick(2000);
+    ritual.start();
+    await tick(500);
+    expect(ritual.getState().placed).toBe(1);
+    ritual.dispose();
   });
 
   it('resume() does nothing unless paused', async () => {

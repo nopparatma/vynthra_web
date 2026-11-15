@@ -73,6 +73,8 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
   let waiters: (() => void)[] = [];
   let generation = 0;
   let disposed = false;
+  /** A deal/reveal loop is going; a second start() must not restart it (that would skip the pacing). */
+  let running = false;
 
   const isCancelled = () => disposed;
   const alive = (g: number) => !disposed && g === generation;
@@ -145,6 +147,7 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
         if (!alive(g)) return;
       }
       if (readings[i] === null) {
+        running = false;
         update({ phase: 'paused' });
         deps.setAwake(false);
         return;
@@ -156,6 +159,7 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
       }
       update({ revealed: i + 1 });
     }
+    running = false;
     update({ phase: 'open' });
     deps.setAwake(false);
   }
@@ -170,6 +174,7 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
     if (disposed || state.phase !== 'paused') return;
     for (let i = 0; i < HOUSE_COUNT; i++) fetch(i);
     const g = newGeneration();
+    running = true;
     deps.setAwake(true);
     void revealFrom(g, state.revealed);
   }
@@ -195,8 +200,10 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
         resume();
         return;
       }
+      if (running) return; // already dealing/revealing: readings are already being fetched
       for (let i = 0; i < HOUSE_COUNT; i++) fetch(i);
       const g = newGeneration();
+      running = true;
       deps.setAwake(true);
       void run(g);
     },
