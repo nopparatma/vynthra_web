@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CardBack from '@/components/cards/CardBack';
 import ThumbPad from '@/components/cards/ThumbPad';
 import Background from '@/components/ui/Background';
@@ -87,9 +87,19 @@ export default function StartScreen() {
     frame.current = requestAnimationFrame(tick);
   }, [finish]);
 
-  useEffect(
+  // Next (cacheComponents) hides this route with <Activity> instead of unmounting it, also after the
+  // replace to the spread. Every visit must start over at the read with a fresh hold, so hiding
+  // drops everything; a layout cleanup runs before the hide, so the old state never shows again.
+  useLayoutEffect(
     () => () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      done.current = false;
+      pressed.current = { left: false, right: false };
+      setCountdown(READ_SECONDS);
+      setProgress(0);
+      setLeft(false);
+      setRight(false);
     },
     [],
   );
