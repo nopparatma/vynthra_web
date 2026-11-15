@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LeaveRitual from '@/components/houses/LeaveRitual';
 import Background from '@/components/ui/Background';
 import Glass from '@/components/ui/Glass';
 import { APP_VERSION_LABEL } from '@/lib/env';
@@ -25,6 +26,7 @@ function Chevron() {
 export default function Home() {
   return (
     <Background scrim={0}>
+      <LeaveRitual />
       <main className={styles.page}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.logo} src="/images/vynthra_logo.png" width={236} height={236} alt="Vynthra" />
