@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import CardBack from '@/components/cards/CardBack';
 import CardFace from '@/components/cards/CardFace';
 import Halo from '@/components/cards/Halo';
@@ -13,7 +13,7 @@ import Header from '@/components/ui/Header';
 import { useFitScale } from '@/components/ui/useFitScale';
 import Progress from '@/components/ui/Progress';
 import type { Ritual, RitualState } from '@/lib/ritual/engine';
-import { markFromSpread } from '@/lib/ritual/nav';
+import { markFromSpread, markOnSpread } from '@/lib/ritual/nav';
 import { HOUSE_ABOUT, HOUSE_SHORT } from '@/lib/ritual/houses';
 import Dial from './Dial';
 import { useRequireRitual, useRitual } from './RitualProvider';
@@ -88,6 +88,18 @@ function Board({ ritual, state }: BoardProps) {
   const read = new Set(state.readSet);
   // Cards already down when the page opened (a reload) appear in place; only new ones are dealt or turned.
   const [first] = useState(() => ({ placed, revealed }));
+  // Entrance animations that have finished ('deal-3', 'turn-3'). A card's class is dropped once its
+  // animation ends, so neither a remount (face -> chosen slot -> face) nor the spread being shown
+  // again by Activity (display: none -> block restarts CSS animations) plays it a second time.
+  const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
+  const settle = (key: string) => setSettled((s) => (s.has(key) ? s : new Set(s).add(key)));
+  // The chosen card rises into the middle once per choice, not again when the page is shown again.
+  const [risen, setRisen] = useState<number | null>(null);
+  const [lastSel, setLastSel] = useState(sel);
+  if (lastSel !== sel) {
+    setLastSel(sel);
+    setRisen(null);
+  }
 
   const active =
     sel ?? (phase === 'dealing' ? placed - 1 : phase === 'open' ? null : revealed - (phase === 'paused' ? 0 : 1));
@@ -129,12 +141,15 @@ function Board({ ritual, state }: BoardProps) {
       styles.card,
       sel === i ? '' : hot ? (stalled ? styles.stalled : styles.hot) : styles.resting,
       key && !hot && sel !== i && !empty ? styles.keyBorder : '',
-      kind === 'back' && i >= first.placed ? styles.dealt : '',
-      kind === 'face' && i >= first.revealed ? styles.turned : '',
+      kind === 'back' && i >= first.placed && !settled.has(`deal-${i}`) ? styles.dealt : '',
+      kind === 'face' && i >= first.revealed && !settled.has(`turn-${i}`) ? styles.turned : '',
     ]
       .filter(Boolean)
       .join(' ');
     const label = `เรือน${houseName(i)} ${faceUp ? `ไพ่${cardName(i)}` : ''}${read.has(i) ? ' อ่านแล้ว' : ''}`;
+    const onAnimationEnd = (e: React.AnimationEvent) => {
+      if (e.target === e.currentTarget) settle(`${kind === 'face' ? 'turn' : 'deal'}-${i}`);
+    };
     const dimClass = dim ? `${styles.fade} ${styles.dim}` : styles.fade;
 
     const labelClass = key || hot ? `${styles.label} ${styles.labelGold}` : styles.label;
@@ -151,11 +166,19 @@ function Board({ ritual, state }: BoardProps) {
               aria-label={label}
               aria-pressed={sel === i}
               onClick={() => ritual.tapCard(i)}
+              onAnimationEnd={onAnimationEnd}
             >
               {body}
             </button>
           ) : (
-            <div key={kind} className={cardClass} style={kind === 'back' ? flight(DECK, r) : undefined} role="img" aria-label={label}>
+            <div
+              key={kind}
+              className={cardClass}
+              style={kind === 'back' ? flight(DECK, r) : undefined}
+              role="img"
+              aria-label={label}
+              onAnimationEnd={onAnimationEnd}
+            >
               {body}
             </div>
           )}
@@ -238,10 +261,13 @@ function Board({ ritual, state }: BoardProps) {
         <button
           type="button"
           key={sel}
-          className={`${styles.raised} ${styles.rise} ${styles.raisedButton}`}
+          className={`${styles.raised} ${risen === sel ? '' : styles.rise} ${styles.raisedButton}`}
           style={{ ...px(RAISED_SELECT), ...flight(cardRect(sel), RAISED_SELECT) }}
           aria-label={`ไพ่${cardName(sel)}`}
           onClick={() => ritual.tapCard(sel)}
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) setRisen(sel);
+          }}
         >
           <RaisedCard card={cards[sel]} width={RAISED_SELECT.w} height={RAISED_SELECT.h} />
         </button>
@@ -296,6 +322,18 @@ function Foot({ ritual, state, onRead }: BoardProps & { onRead(i: number): void 
   );
 }
 
+/** One key per ritual object, so a new draw (or a ritual restored afresh) never inherits a board's state. */
+const boardKeys = new WeakMap<Ritual, number>();
+let nextBoardKey = 0;
+function boardKey(r: Ritual): number {
+  let k = boardKeys.get(r);
+  if (k === undefined) {
+    k = ++nextBoardKey;
+    boardKeys.set(r, k);
+  }
+  return k;
+}
+
 /** The spread screen: header, the dial scaled to fit, and the controls fixed at the foot. */
 export default function Spread() {
   const router = useRouter();
@@ -307,6 +345,11 @@ export default function Spread() {
     clear();
     router.replace('/');
   };
+  // shown (mounted, or shown again by Activity): no reading sits above the spread any more
+  useEffect(() => {
+    markOnSpread();
+  }, []);
+
   const openReading = (i: number) => {
     markFromSpread();
     router.push(`/houses/reading/${i + 1}`);
@@ -322,7 +365,7 @@ export default function Spread() {
               className={styles.box}
               style={{ transform: `scale(${scale ?? 1})`, visibility: scale === null ? 'hidden' : undefined }}
             >
-              <Board ritual={held.ritual} state={held.state} />
+              <Board key={boardKey(held.ritual)} ritual={held.ritual} state={held.state} />
             </div>
           )}
         </div>

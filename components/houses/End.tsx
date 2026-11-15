@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Background from '@/components/ui/Background';
 import GlassPair from '@/components/ui/GlassPair';
+import { cameFromSpread } from '@/lib/ritual/nav';
 import { useRequireRitual, useRitual } from './RitualProvider';
 import styles from './End.module.css';
 
@@ -11,6 +12,12 @@ export default function End() {
   const router = useRouter();
   const held = useRequireRitual();
   const { clear } = useRitual();
+
+  // the end replaced the last reading, so in the normal flow the spread is right under it
+  const toSpread = () => {
+    if (cameFromSpread()) router.back();
+    else router.replace('/houses/spread');
+  };
 
   if (!held) return <Background image="eclipse" scrim={0} />;
 
@@ -25,7 +32,7 @@ export default function End() {
           <GlassPair
             left="ดูวงไพ่อีกครั้ง"
             right="กลับหน้าแรก"
-            onLeft={() => router.replace('/houses/spread')}
+            onLeft={toSpread}
             onRight={() => {
               clear();
               router.replace('/');
