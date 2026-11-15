@@ -1,0 +1,29 @@
+.pair {
+  height: 58px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.half {
+  flex: 1;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.divider {
+  width: 1px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.26);
+}

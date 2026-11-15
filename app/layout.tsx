@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import DataProvider from '@/components/data/DataProvider';
 import './globals.css';
 
 const cloud = localFont({
@@ -26,8 +27,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cloud.variable}>
-      <body>{children}</body>
+    <html lang="th" className={cloud.variable}>
+      <body>
+        <DataProvider>{children}</DataProvider>
+      </body>
     </html>
   );
 }

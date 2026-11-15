@@ -1,0 +1,33 @@
+.root {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--ink);
+}
+
+.fixed {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+}
