@@ -12,7 +12,7 @@ Spec: `docs/superpowers/specs/2026-11-15-vynthra-web-design.md`
 
 ## คำสั่งพื้นฐาน
 
-- รันในเครื่อง (พอร์ต 3000): `npm run dev` ใช้ `.env.development` (`APP_ENV=local`)
+- รันในเครื่อง (พอร์ต 3000): `npm run dev` ใช้ `.env.development` (`NEXT_PUBLIC_APP_ENV=local`)
   และยิง backend ที่ `http://localhost:8787` ถ้าไม่ตั้ง `NEXT_PUBLIC_API_URL`
 - รันกับ API dev:
   `NEXT_PUBLIC_API_URL=https://vynthra-service-dev.vercel.app NEXT_PUBLIC_APP_ENV=dev npm run dev`
