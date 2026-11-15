@@ -13,6 +13,7 @@ import Header from '@/components/ui/Header';
 import { useFitScale } from '@/components/ui/useFitScale';
 import Progress from '@/components/ui/Progress';
 import type { Ritual, RitualState } from '@/lib/ritual/engine';
+import { markFromSpread } from '@/lib/ritual/nav';
 import { HOUSE_ABOUT, HOUSE_SHORT } from '@/lib/ritual/houses';
 import Dial from './Dial';
 import { useRequireRitual, useRitual } from './RitualProvider';
@@ -306,7 +307,10 @@ export default function Spread() {
     clear();
     router.replace('/');
   };
-  const openReading = (i: number) => router.push(`/houses/reading/${i + 1}`);
+  const openReading = (i: number) => {
+    markFromSpread();
+    router.push(`/houses/reading/${i + 1}`);
+  };
 
   return (
     <Background scrim={0.5}>
