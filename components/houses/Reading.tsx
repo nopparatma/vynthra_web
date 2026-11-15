@@ -6,6 +6,7 @@ import CardFace from '@/components/cards/CardFace';
 import Background from '@/components/ui/Background';
 import FootFade from '@/components/ui/FootFade';
 import Glass from '@/components/ui/Glass';
+import GoldButton from '@/components/ui/GoldButton';
 import Header from '@/components/ui/Header';
 import { cameFromSpread } from '@/lib/ritual/nav';
 import { HOUSE_ABOUT, parseHouseNumber } from '@/lib/ritual/houses';
@@ -66,7 +67,15 @@ export default function Reading() {
               </div>
             </div>
             <div className={styles.rule} />
-            {html === null ? (
+            {html === null && held.state.failed[i] ? (
+              // the reading could not be brought back (after a reload, cache miss and the refetch failed)
+              <div className={styles.loading} role="alert">
+                การเชื่อมต่อขาดหายไป
+                <div className={styles.retry}>
+                  <GoldButton label="ลองอีกครั้ง" onPressed={() => held.ritual.start()} />
+                </div>
+              </div>
+            ) : html === null ? (
               <div className={styles.loading} role="status">
                 กำลังอ่านไพ่ของคุณ
               </div>

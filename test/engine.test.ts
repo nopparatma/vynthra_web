@@ -330,6 +330,41 @@ describe('restore', () => {
     expect(ritual.getState().readSet).toEqual([3]);
     expect(deps.setAwake).not.toHaveBeenCalledWith(true);
   });
+
+  it('a second start() on open retries a revealed house whose refetch failed, and only that one', async () => {
+    const snap: RitualSnapshot = {
+      ...newSnapshot({ cards, positions }),
+      placed: 12,
+      revealed: 12,
+      phase: 'open',
+    };
+    const { ritual, deps, failOnce, network } = setup(snap);
+    failOnce.add(4);
+    ritual.start();
+    await tick(0);
+    expect(ritual.getState().failed[4]).toBe(true);
+    expect(ritual.reading(4)).toBeNull();
+    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
+
+    ritual.start(); // the retry button on the reading page
+    await tick(0);
+    expect(deps.fetchReading).toHaveBeenCalledTimes(13);
+    expect(network.filter((i) => i === 4)).toHaveLength(2);
+    expect(ritual.getState().failed[4]).toBe(false);
+    expect(ritual.reading(4)).toBe('reading 4');
+    expect(ritual.getState().phase).toBe('open');
+  });
+
+  it('start() on open does not refetch a house still in flight', async () => {
+    const snap: RitualSnapshot = { ...newSnapshot({ cards, positions }), placed: 12, revealed: 12, phase: 'open' };
+    const { ritual, deps, held } = setup(snap);
+    held.add(7);
+    ritual.start();
+    await tick(0);
+    ritual.start();
+    await tick(0);
+    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
+  });
 });
 
 describe('tapCard and markRead', () => {
