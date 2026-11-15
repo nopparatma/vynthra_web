@@ -1,0 +1,9 @@
+export const HOUSE_COUNT = 12;
+export const READ_SECONDS = 10;
+export const HOLD_MS = 3000;
+export const DEAL_STEP_MS = 2500;
+export const MIN_REVEAL_STEP_MS = 1800;
+export const RETRY_DELAYS_MS = [4000, 8000];
+export const BUSY_DELAY_MS = 15000;
+export const BUSY_RETRIES = 5;
+export const SPLASH_MIN_MS = 1500;
