@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import CardBack from '@/components/cards/CardBack';
 import CardFace from '@/components/cards/CardFace';
 import Halo from '@/components/cards/Halo';
@@ -10,6 +10,7 @@ import Background from '@/components/ui/Background';
 import FootFade from '@/components/ui/FootFade';
 import GoldButton from '@/components/ui/GoldButton';
 import Header from '@/components/ui/Header';
+import { useFitScale } from '@/components/ui/useFitScale';
 import Progress from '@/components/ui/Progress';
 import type { Ritual, RitualState } from '@/lib/ritual/engine';
 import { HOUSE_ABOUT, HOUSE_SHORT } from '@/lib/ritual/houses';
@@ -31,25 +32,6 @@ const MOON =
   'M12.01 12c0-3.57 2.2-6.62 5.31-7.87.89-.36.75-1.69-.19-1.9-1.1-.24-2.27-.3-3.48-.14-4.51.6-8.12 4.31-8.59 8.83C4.44 16.93 9.13 22 15.01 22c.73 0 1.43-.08 2.12-.23.95-.21 1.1-1.53.2-1.9-3.22-1.29-5.33-4.41-5.32-7.87z';
 const CHECK =
   'M9 16.17L5.53 12.7a.996.996 0 00-1.41 0c-.39.39-.39 1.02 0 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71c.39-.39.39-1.02 0-1.41a.996.996 0 00-1.41 0L9 16.17z';
-
-/** Flutter FittedBox(BoxFit.contain): scale the 440 x 676 box to the space left between header and foot. */
-function useFitScale() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const { width, height } = el.getBoundingClientRect();
-      if (width > 0 && height > 0) setScale(Math.min(width / BOX_W, height / BOX_H));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, scale };
-}
 
 const px = (r: Rect): React.CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -318,7 +300,7 @@ export default function Spread() {
   const router = useRouter();
   const held = useRequireRitual();
   const { clear } = useRitual();
-  const { ref: fitRef, scale } = useFitScale();
+  const { ref: fitRef, scale } = useFitScale(BOX_W, BOX_H);
 
   const leave = () => {
     clear();

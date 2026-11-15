@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import CardBack from '@/components/cards/CardBack';
 import ThumbPad from '@/components/cards/ThumbPad';
 import Background from '@/components/ui/Background';
 import Header from '@/components/ui/Header';
+import { useFitScale } from '@/components/ui/useFitScale';
 import { HOLD_MS, READ_SECONDS } from '@/lib/ritual/constants';
 import { useRitual } from './RitualProvider';
 import styles from './StartScreen.module.css';
@@ -20,25 +21,6 @@ const FAN: [number, number][] = [
   [0, 0],
 ];
 
-/** Flutter FittedBox(BoxFit.contain): scale the 440×620 box to fit the space it is given. */
-function useFitScale() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const { width, height } = el.getBoundingClientRect();
-      if (width > 0 && height > 0) setScale(Math.min(width / BOX_W, height / BOX_H));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, scale };
-}
-
 const coarse = () => {
   try {
     return window.matchMedia('(any-pointer: coarse)').matches;
@@ -51,7 +33,7 @@ const coarse = () => {
 export default function StartScreen() {
   const router = useRouter();
   const { beginNew } = useRitual();
-  const { ref: fitRef, scale } = useFitScale();
+  const { ref: fitRef, scale } = useFitScale(BOX_W, BOX_H);
 
   const [countdown, setCountdown] = useState(READ_SECONDS);
   const [progress, setProgress] = useState(0);
