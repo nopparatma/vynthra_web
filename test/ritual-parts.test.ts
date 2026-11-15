@@ -113,6 +113,16 @@ describe('fetchReadingWithRetry', () => {
     expect(sleeps).toEqual([15000, 15000, 15000, 15000, 15000, 4000, 8000]);
     expect(post).toHaveBeenCalledTimes(8);
   });
+  it('caches a real reading object but never a sample one', async () => {
+    const real = memoryStore();
+    await fetchReadingWithRetry('c1', 'p1', setup(vi.fn().mockResolvedValue({ html: '<p>r</p>', mock: false }), real).deps);
+    expect(real.data).toEqual({ c1_p1: '<p>r</p>' });
+    const sample = memoryStore();
+    const html = await fetchReadingWithRetry('c1', 'p1', setup(vi.fn().mockResolvedValue({ html: '<p>s</p>', mock: true }), sample).deps);
+    expect(html).toBe('<p>s</p>');
+    expect(sample.data).toEqual({});
+  });
+
   it('stops when cancelled', async () => {
     const post = vi.fn().mockRejectedValue(err());
     let calls = 0;

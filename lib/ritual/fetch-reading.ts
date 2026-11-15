@@ -1,4 +1,4 @@
-import { ApiError, type postStandardPrediction } from '../api';
+import { ApiError, type PostedReading } from '../api';
 import { BUSY_DELAY_MS, BUSY_RETRIES, RETRY_DELAYS_MS } from './constants';
 import type { KeyValueStore } from './storage';
 
@@ -14,7 +14,8 @@ export class ReadingFailed extends Error {
 }
 
 export interface FetchReadingDeps {
-  post: typeof postStandardPrediction;
+  /** A plain string is treated as a real (cacheable) reading. */
+  post: (cardId: string, positionId: string) => Promise<PostedReading | string>;
   cache: KeyValueStore;
   sleep: Sleep;
   isCancelled: () => boolean;
@@ -37,8 +38,10 @@ export async function fetchReadingWithRetry(
   let busy = 0;
   while (!deps.isCancelled()) {
     try {
-      const html = await deps.post(cardId, positionId);
-      deps.cache.set(key, html);
+      const posted = await deps.post(cardId, positionId);
+      const { html, mock } = typeof posted === 'string' ? { html: posted, mock: false } : posted;
+      // sample readings must not outlive the sample mode, so they are never cached
+      if (!mock) deps.cache.set(key, html);
       return html;
     } catch (error) {
       if (deps.isCancelled()) break;

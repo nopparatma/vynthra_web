@@ -56,11 +56,17 @@ export async function getPositions(fetchImpl: typeof fetch = fetch): Promise<Pos
   return (await request('/v1/positions', {}, fetchImpl)) as Position[];
 }
 
+/** A reading from the API. `mock` is true when the backend is in sample mode (GEMINI_MOCK). */
+export interface PostedReading {
+  html: string;
+  mock: boolean;
+}
+
 export async function postStandardPrediction(
   cardId: string,
   positionId: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<string> {
+): Promise<PostedReading> {
   const body = (await request(
     '/v1/predictions',
     {
@@ -69,10 +75,10 @@ export async function postStandardPrediction(
       body: JSON.stringify({ type: 'standard', cardId, positionId }),
     },
     fetchImpl,
-  )) as { html?: string } | null;
+  )) as { html?: string; mock?: boolean } | null;
   const html = body?.html;
   if (typeof html !== 'string' || html.trim() === '') {
     throw new ApiError('empty_reading', 'The reading came back empty');
   }
-  return html;
+  return { html, mock: body?.mock === true };
 }

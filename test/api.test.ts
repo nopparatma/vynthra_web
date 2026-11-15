@@ -12,13 +12,18 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('postStandardPrediction', () => {
   it('posts the standard prediction request and returns html', async () => {
     const f = vi.fn().mockResolvedValue(jsonResponse({ html: '<p>x</p>' }));
-    const html = await postStandardPrediction('c1', 'p1', f as unknown as typeof fetch);
-    expect(html).toBe('<p>x</p>');
+    const reading = await postStandardPrediction('c1', 'p1', f as unknown as typeof fetch);
+    expect(reading).toEqual({ html: '<p>x</p>', mock: false });
     const [url, init] = f.mock.calls[0];
     expect(url).toBe(`${API_URL}/v1/predictions`);
     expect(init.method).toBe('POST');
     expect(init.body).toBe('{"type":"standard","cardId":"c1","positionId":"p1"}');
     expect(new Headers(init.headers).get('content-type')).toBe('application/json');
+  });
+
+  it('reports a sample reading from the mock mode', async () => {
+    const f = vi.fn().mockResolvedValue(jsonResponse({ html: '<p>x</p>', mock: true }));
+    expect(await postStandardPrediction('c1', 'p1', f as unknown as typeof fetch)).toEqual({ html: '<p>x</p>', mock: true });
   });
 
   it('rejects with the backend error code on 429', async () => {
