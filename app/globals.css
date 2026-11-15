@@ -1,0 +1,31 @@
+:root {
+  --ink: #05060a;
+  --text: #f4f1ea;
+  --text-soft: #e4dfd4;
+  --text-muted: #d4cfc4;
+  --gold: #e9d18b;
+  --gold-deep: #c9963a;
+  --gold-pale: #fbefc4;
+  --on-gold: #14122b;
+  --violet: #8e6be8;
+  --card-cream: #f3ebd8;
+  /* Flutter Alignment(-1,-0.4) -> (1,0.4): direction (2, 0.8), about 112deg */
+  --gold-fill: linear-gradient(112deg, #fbefc4 0%, #e3b95c 55%, #c9963a 100%);
+  --ring-fill: linear-gradient(112deg, #fbefc4 0%, #d9a84a 38%, #8e6be8 100%);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #05060a;
+  color: var(--text);
+  color-scheme: dark;
+  font-family: var(--font-cloud), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
