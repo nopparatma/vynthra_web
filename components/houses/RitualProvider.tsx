@@ -68,7 +68,8 @@ export default function RitualProvider({ children }: { children: React.ReactNode
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHeld({ ritual: r, restored: true });
-    r?.start();
+    // Not started here: /houses (the start screen) always begins a new ritual, and running the old one
+    // there would spend the prediction rate limit before the new draw. Pages that show it start it.
     return () => {
       // leaving /houses: stop the engine, keep the stored state for a later return
       engine.current?.dispose();
@@ -120,12 +121,19 @@ export function useRitual(): { ritual: Ritual | null; state: RitualState | null;
   return { ritual, state, beginNew, clear };
 }
 
-/** The running ritual; with none, sends the visitor home and returns null. */
+/**
+ * The running ritual, started (or carried on after a reload) by the page that shows it;
+ * start() is idempotent. With none, sends the visitor home and returns null.
+ */
 export function useRequireRitual(): { ritual: Ritual; state: RitualState } | null {
   const { ritual, restored } = useRitualContext();
   const state = useRitualState(ritual);
   const router = useRouter();
   const missing = restored && !ritual;
+
+  useEffect(() => {
+    ritual?.start();
+  }, [ritual]);
 
   useEffect(() => {
     if (missing) router.replace('/');
