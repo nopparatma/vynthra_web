@@ -1,0 +1,82 @@
+.circle {
+  position: relative;
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.circle:focus-visible {
+  outline: 2px solid var(--gold-pale);
+  outline-offset: 6px;
+}
+
+.halo {
+  position: absolute;
+  inset: -34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(233, 209, 139, 0.2) 0%, rgba(233, 209, 139, 0) 68%);
+  opacity: 0.55;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.held .halo {
+  opacity: 1;
+}
+
+.svg {
+  position: relative;
+  display: block;
+  width: 200px;
+  height: 200px;
+  pointer-events: none;
+}
+
+.track {
+  fill: none;
+  stroke: rgba(233, 209, 139, 0.2);
+  stroke-width: 4;
+}
+
+.progress {
+  fill: none;
+  stroke: #f1d98f;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.disc {
+  fill: #120f24;
+  stroke: rgba(233, 209, 139, 0.45);
+  stroke-width: 1;
+}
+
+.eye path,
+.eye circle {
+  fill: none;
+  stroke: #fbefc4;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.eye .pupil {
+  fill: #fbefc4;
+  stroke: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo {
+    transition: none;
+  }
+}

@@ -1,0 +1,100 @@
+.page {
+  display: block;
+  min-height: 100dvh;
+}
+
+.fan {
+  height: 168px;
+  padding-top: 6px;
+}
+
+.column {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 calc(20px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom))
+    calc(20px + env(safe-area-inset-left));
+  text-align: center;
+}
+
+.title {
+  margin: 4px 0 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.lead {
+  margin: 4px 0 14px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.namo {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 14px 24px;
+  border: 1px solid rgba(233, 209, 139, 0.3);
+  border-radius: 14px;
+  background: rgba(5, 6, 10, 0.55);
+  font-size: 18px;
+  line-height: 1.7;
+  color: #fbefc4;
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.ask {
+  margin: 28px 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* reserves its line so choosing a chip does not move what is below */
+.first {
+  min-height: 1.7em;
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-soft);
+}
+
+.hold {
+  margin: 20px 0 0;
+  padding: 30px 18px 34px;
+  border: 1px solid rgba(233, 209, 139, 0.25);
+  border-radius: 24px;
+  background: radial-gradient(80% 60% at 50% 45%, rgba(60, 42, 100, 0.55), rgba(12, 10, 24, 0.6));
+}
+
+.holdTitle {
+  margin: 0 0 30px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 36px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #fbefc4;
+}
+
+.note {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-soft);
+}
