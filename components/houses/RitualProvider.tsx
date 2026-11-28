@@ -15,7 +15,7 @@ interface RitualContextValue {
   ritual: Ritual | null;
   /** The stored ritual (if any) has been looked for; before that a null ritual means nothing yet. */
   restored: boolean;
-  beginNew(): void;
+  beginNew(focus: number | null): void;
   clear(): void;
 }
 
@@ -78,9 +78,9 @@ export default function RitualProvider({ children }: { children: React.ReactNode
     };
   }, []);
 
-  const beginNew = useCallback(() => {
+  const beginNew = useCallback((focus: number | null) => {
     engine.current?.dispose();
-    const snapshot = newSnapshot(drawReading(data.cards, data.positions));
+    const snapshot = newSnapshot(drawReading(data.cards, data.positions), focus);
     // saved now, so a reload before the first card lands still finds this draw
     session.set(RITUAL_KEY, JSON.stringify(snapshot));
     const r = createRitual(snapshot, depsFor(snapshot));
@@ -115,7 +115,7 @@ function useRitualState(ritual: Ritual | null): RitualState | null {
   );
 }
 
-export function useRitual(): { ritual: Ritual | null; state: RitualState | null; beginNew(): void; clear(): void } {
+export function useRitual(): { ritual: Ritual | null; state: RitualState | null; beginNew(focus: number | null): void; clear(): void } {
   const { ritual, beginNew, clear } = useRitualContext();
   const state = useRitualState(ritual);
   return { ritual, state, beginNew, clear };

@@ -66,14 +66,14 @@ afterEach(async () => {
 
 describe('RitualProvider', () => {
   const stored = () =>
-    sessionStorage.setItem(RITUAL_KEY, JSON.stringify({ ...newSnapshot({ cards, positions }), placed: 12 }));
+    sessionStorage.setItem(RITUAL_KEY, JSON.stringify({ ...newSnapshot({ cards, positions }, null), revealed: 12, phase: 'open' }));
 
   it('holds a stored ritual on the start page without running it', async () => {
     stored();
     await render(<StartPage />);
     expect(probe.api?.ritual).not.toBeNull();
     expect(post).not.toHaveBeenCalled();
-    expect(JSON.parse(sessionStorage.getItem(RITUAL_KEY)!).placed).toBe(12);
+    expect(JSON.parse(sessionStorage.getItem(RITUAL_KEY)!).revealed).toBe(12);
   });
 
   it('starts the stored ritual on a page that shows it', async () => {
@@ -86,9 +86,12 @@ describe('RitualProvider', () => {
   it('beginNew starts the new draw itself', async () => {
     stored();
     await render(<StartPage />);
-    await act(async () => probe.api!.beginNew());
+    await act(async () => probe.api!.beginNew(6));
     expect(post).toHaveBeenCalledTimes(12);
-    expect(JSON.parse(sessionStorage.getItem(RITUAL_KEY)!).placed).toBe(0);
+    const saved = JSON.parse(sessionStorage.getItem(RITUAL_KEY)!);
+    expect(saved.focus).toBe(6);
+    expect(saved.order[0]).toBe(6);
+    expect(saved.revealed).toBe(1);
   });
 
   it('sends a shown page home when there is no ritual', async () => {

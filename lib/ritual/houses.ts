@@ -2,8 +2,24 @@ import { HOUSE_COUNT } from './constants';
 
 export const HOUSE_SHORT: readonly string[] = [
   'วาสนา', 'การเงิน', 'บ้านเรือน', 'ญาติมิตร', 'บุตรบริวาร', 'อุปสรรค',
-  'คู่ครอง', 'สุขภาพ', 'ความสุข', 'การงาน', 'ชื่อเสียง', 'ไพ่สรุป',
+  'ความรัก', 'สุขภาพ', 'ความสุข', 'การงาน', 'ชื่อเสียง', 'ภาพรวม',
 ];
+
+/** The "what is on your mind" chips, each pointing at the house opened first. */
+export const TOPICS: readonly { label: string; house: number }[] = [
+  { label: 'ความรัก', house: 6 },
+  { label: 'การเงิน', house: 1 },
+  { label: 'การงาน', house: 9 },
+  { label: 'สุขภาพ', house: 7 },
+  { label: 'ครอบครัว', house: 3 },
+  { label: 'ภาพรวม', house: 11 },
+];
+
+/** The order houses are turned over: the chosen one first, then the rest in house order. */
+export function revealOrder(focus: number | null): number[] {
+  const all = Array.from({ length: HOUSE_COUNT }, (_, i) => i);
+  return focus === null ? all : [focus, ...all.filter((i) => i !== focus)];
+}
 
 export const HOUSE_ABOUT: readonly string[] = [
   'พื้นดวงและโชคชะตาโดยรวมของคุณ',

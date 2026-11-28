@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { getCards, getPositions } from '@/lib/api';
 import { APP_VERSION_LABEL } from '@/lib/env';
-import { SPLASH_MIN_MS } from '@/lib/ritual/constants';
 import { safeStore } from '@/lib/ritual/storage';
 import type { Card, Position } from '@/lib/types';
 import Splash from './Splash';
@@ -13,6 +12,8 @@ export interface AppData {
   positions: Position[];
 }
 
+// Local until the splash is removed with the new home page.
+const SPLASH_MIN_MS = 1500;
 const SPLASH_SEEN_KEY = 'vynthra.splashSeen';
 
 const DataContext = createContext<AppData | null>(null);

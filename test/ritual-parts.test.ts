@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/api';
 import { drawReading } from '../lib/ritual/draw';
 import { fetchReadingWithRetry, ReadingFailed } from '../lib/ritual/fetch-reading';
-import { HOUSE_ABOUT, HOUSE_SHORT, parseHouseNumber } from '../lib/ritual/houses';
+import { HOUSE_ABOUT, HOUSE_SHORT, parseHouseNumber, TOPICS } from '../lib/ritual/houses';
 import { safeStore, type KeyValueStore } from '../lib/ritual/storage';
 import type { Card, Position } from '../lib/types';
 
@@ -22,6 +22,15 @@ describe('houses', () => {
   it('has 12 entries each', () => {
     expect(HOUSE_SHORT).toHaveLength(12);
     expect(HOUSE_ABOUT).toHaveLength(12);
+  });
+  it('uses the redesign names for houses 7 and 12', () => {
+    expect(HOUSE_SHORT[6]).toBe('ความรัก');
+    expect(HOUSE_SHORT[11]).toBe('ภาพรวม');
+  });
+  it('maps each topic chip to its house', () => {
+    expect(TOPICS.map((t) => [t.label, t.house])).toEqual([
+      ['ความรัก', 6], ['การเงิน', 1], ['การงาน', 9], ['สุขภาพ', 7], ['ครอบครัว', 3], ['ภาพรวม', 11],
+    ]);
   });
   it('parseHouseNumber', () => {
     expect(parseHouseNumber('1')).toBe(0);

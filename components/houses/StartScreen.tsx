@@ -7,10 +7,12 @@ import ThumbPad from '@/components/cards/ThumbPad';
 import Background from '@/components/ui/Background';
 import Header from '@/components/ui/Header';
 import { useFitScale } from '@/components/ui/useFitScale';
-import { HOLD_MS, READ_SECONDS } from '@/lib/ritual/constants';
+import { HOLD_MS } from '@/lib/ritual/constants';
 import { useRitual } from './RitualProvider';
 import styles from './StartScreen.module.css';
 
+// The old start screen keeps its forced read until it is replaced; the constant is gone from the engine.
+const READ_SECONDS = 10;
 const BOX_W = 440;
 const BOX_H = 620;
 
@@ -67,7 +69,7 @@ export default function StartScreen() {
     } catch {
       // ignore
     }
-    beginNew();
+    beginNew(null);
     router.replace('/houses/spread');
   }, [beginNew, router]);
 

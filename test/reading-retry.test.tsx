@@ -7,7 +7,8 @@ const cards = Array.from({ length: 12 }, (_, i) => ({ _id: `c${i}`, name: { th: 
 const positions = Array.from({ length: 12 }, (_, i) => ({ _id: `p${i}`, seq: i + 1, name: { th: `เรือน${i}` } }));
 
 const start = vi.fn();
-const ritual = { start, markRead: vi.fn(), reading: () => null } as unknown as Ritual;
+const retry = vi.fn();
+const ritual = { start, retry, markRead: vi.fn(), reading: () => null } as unknown as Ritual;
 const held: { current: { ritual: Ritual; state: RitualState } } = { current: null! };
 
 vi.mock('next/navigation', () => ({
@@ -29,7 +30,7 @@ const render = (failed: boolean) =>
     f[2] = failed;
     held.current = {
       ritual,
-      state: { ...newSnapshot({ cards, positions }), placed: 12, revealed: 12, phase: 'open', ready: Array(12).fill(false), failed: f },
+      state: { ...newSnapshot({ cards, positions }, null), revealed: 12, phase: 'open', ready: Array(12).fill(false), failed: f },
     };
     root.render(<Reading />);
   });
@@ -50,12 +51,13 @@ describe('Reading without its text', () => {
     expect(host.textContent).not.toContain('ลองอีกครั้ง');
   });
 
-  it('offers to try again when bringing the reading back failed, and the button starts the ritual again', async () => {
+  it('offers to try again when bringing the reading back failed, and the button retries that house', async () => {
     await render(true);
     expect(host.textContent).not.toContain('กำลังอ่านไพ่ของคุณ');
     const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'ลองอีกครั้ง');
     expect(button).toBeDefined();
     await act(async () => button!.click());
-    expect(start).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledWith(2);
   });
 });

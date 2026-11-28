@@ -8,11 +8,15 @@ const positions = Array.from({ length: 12 }, (_, i) => ({ _id: `p${i}`, seq: i +
 
 describe('parseSnapshot', () => {
   it('round-trips a saved snapshot', () => {
-    const s = { ...newSnapshot({ cards, positions }), placed: 12, revealed: 3, phase: 'revealing' as const, readSet: [0, 2] };
+    const s = { ...newSnapshot({ cards, positions }, 6), revealed: 3, readSet: [0, 2] };
     expect(parseSnapshot(JSON.stringify(s))).toEqual(s);
+    const open = { ...newSnapshot({ cards, positions }, null), revealed: 12, phase: 'open' as const };
+    expect(parseSnapshot(JSON.stringify(open))).toEqual(open);
   });
   it('rejects missing, broken or inconsistent data', () => {
-    const ok = newSnapshot({ cards, positions });
+    const ok = newSnapshot({ cards, positions }, 6);
+    const oldFormat: Partial<typeof ok> = { ...ok };
+    delete oldFormat.order;
     for (const raw of [
       null,
       '',
@@ -21,11 +25,20 @@ describe('parseSnapshot', () => {
       '42',
       JSON.stringify({ ...ok, cards: cards.slice(0, 11) }),
       JSON.stringify({ ...ok, positions: [...positions.slice(0, 11), { name: 'x' }] }),
-      JSON.stringify({ ...ok, placed: 13 }),
-      JSON.stringify({ ...ok, placed: 2, revealed: 3 }),
+      JSON.stringify({ ...ok, revealed: 13 }),
       JSON.stringify({ ...ok, phase: 'done' }),
+      JSON.stringify({ ...ok, phase: 'dealing' }),
+      JSON.stringify({ ...ok, phase: 'paused' }),
+      JSON.stringify({ ...ok, phase: 'open', revealed: 5 }),
       JSON.stringify({ ...ok, readSet: [12] }),
-      JSON.stringify({ ...ok, selected: 12 }),
+      JSON.stringify({ ...ok, focus: 12 }),
+      JSON.stringify({ ...ok, focus: -1 }),
+      JSON.stringify({ ...ok, focus: '6' }),
+      JSON.stringify(oldFormat),
+      JSON.stringify({ ...ok, order: ok.order.slice(0, 11) }),
+      JSON.stringify({ ...ok, order: [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }),
+      JSON.stringify({ ...ok, order: [...ok.order.slice(0, 11), 12] }),
+      JSON.stringify({ cards, positions, placed: 12, revealed: 3, phase: 'revealing', readSet: [], selected: null }),
     ]) {
       expect(parseSnapshot(raw)).toBeNull();
     }

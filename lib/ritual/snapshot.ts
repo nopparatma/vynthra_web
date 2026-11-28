@@ -3,7 +3,7 @@ import type { Phase, RitualSnapshot } from './engine';
 
 export const RITUAL_KEY = 'vynthra.houses';
 
-const PHASES: Phase[] = ['dealing', 'revealing', 'paused', 'open'];
+const PHASES: Phase[] = ['revealing', 'open'];
 
 const isCount = (n: unknown): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= HOUSE_COUNT;
@@ -24,18 +24,21 @@ export function parseSnapshot(raw: string | null): RitualSnapshot | null {
   }
   if (typeof s !== 'object' || s === null) return null;
   if (!hasIds(s.cards) || !hasIds(s.positions)) return null;
-  if (!isCount(s.placed) || !isCount(s.revealed) || s.revealed > s.placed) return null;
-  if (!PHASES.includes(s.phase as Phase)) return null;
+  if (!isCount(s.revealed) || !PHASES.includes(s.phase as Phase)) return null;
+  if (s.phase === 'open' && s.revealed !== HOUSE_COUNT) return null;
+  const focus = s.focus;
+  if (focus !== null && !(isCount(focus) && focus < HOUSE_COUNT)) return null;
+  const order = s.order;
+  if (!Array.isArray(order) || order.length !== HOUSE_COUNT) return null;
+  if (!order.every((i) => isCount(i) && i < HOUSE_COUNT) || new Set(order).size !== HOUSE_COUNT) return null;
   if (!Array.isArray(s.readSet) || !s.readSet.every((i) => isCount(i) && i < HOUSE_COUNT)) return null;
-  const selected = s.selected ?? null;
-  if (selected !== null && !(isCount(selected) && selected < HOUSE_COUNT)) return null;
   return {
     cards: s.cards!,
     positions: s.positions!,
-    placed: s.placed,
+    focus,
+    order,
     revealed: s.revealed,
     phase: s.phase as Phase,
     readSet: s.readSet,
-    selected,
   };
 }

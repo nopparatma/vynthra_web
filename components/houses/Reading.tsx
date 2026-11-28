@@ -8,6 +8,7 @@ import FootFade from '@/components/ui/FootFade';
 import Glass from '@/components/ui/Glass';
 import GoldButton from '@/components/ui/GoldButton';
 import Header from '@/components/ui/Header';
+import { isRevealed } from '@/lib/ritual/engine';
 import { cameFromSpread } from '@/lib/ritual/nav';
 import { HOUSE_ABOUT, parseHouseNumber } from '@/lib/ritual/houses';
 import { sanitizeReading } from '@/lib/sanitize';
@@ -22,7 +23,7 @@ export default function Reading() {
   const held = useRequireRitual();
   const i = parseHouseNumber(n ?? '');
   const open = held !== null && held.state.phase === 'open';
-  const valid = i !== null && (held === null || (open && i < held.state.revealed));
+  const valid = i !== null && (held === null || (open && isRevealed(held.state, i)));
 
   useEffect(() => {
     if (!valid) router.replace('/houses/spread');
@@ -72,7 +73,7 @@ export default function Reading() {
               <div className={styles.loading} role="alert">
                 การเชื่อมต่อขาดหายไป
                 <div className={styles.retry}>
-                  <GoldButton label="ลองอีกครั้ง" onPressed={() => held.ritual.start()} />
+                  <GoldButton label="ลองอีกครั้ง" onPressed={() => held.ritual.retry(i)} />
                 </div>
               </div>
             ) : html === null ? (

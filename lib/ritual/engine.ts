@@ -1,18 +1,22 @@
 import type { Card, Position } from '../types';
-import { DEAL_STEP_MS, HOUSE_COUNT, MIN_REVEAL_STEP_MS } from './constants';
+import { HOUSE_COUNT, REVEAL_STEP_MS } from './constants';
 import type { Sleep } from './fetch-reading';
+import { revealOrder } from './houses';
 
-export type Phase = 'dealing' | 'revealing' | 'paused' | 'open';
+export type Phase = 'revealing' | 'open';
 
 /** What is kept in sessionStorage. Reading text is not part of it (it lives in the reading cache). */
 export interface RitualSnapshot {
   cards: Card[];
   positions: Position[];
-  placed: number;
+  /** The house the visitor asked about, opened first; null when they did not say. */
+  focus: number | null;
+  /** House numbers in the order they are turned over. */
+  order: number[];
+  /** How many houses of `order` are face up. */
   revealed: number;
   phase: Phase;
   readSet: number[];
-  selected: number | null;
 }
 
 export interface RitualState extends RitualSnapshot {
@@ -34,34 +38,40 @@ export interface Ritual {
   reading(i: number): string | null;
   subscribe(fn: () => void): () => void;
   start(): void;
-  resume(): void;
-  tapCard(i: number): void;
+  retry(i: number): void;
   markRead(i: number): void;
   dispose(): void;
 }
 
-export function newSnapshot(drawn: { cards: Card[]; positions: Position[] }): RitualSnapshot {
+export function newSnapshot(drawn: { cards: Card[]; positions: Position[] }, focus: number | null): RitualSnapshot {
   return {
     cards: drawn.cards,
     positions: drawn.positions,
-    placed: 0,
+    focus,
+    order: revealOrder(focus),
     revealed: 0,
-    phase: 'dealing',
+    phase: 'revealing',
     readSet: [],
-    selected: null,
   };
 }
 
-const SNAPSHOT_KEYS = ['placed', 'revealed', 'phase', 'readSet', 'selected'] as const;
+/** Whether house i is face up. */
+export function isRevealed(s: Pick<RitualSnapshot, 'order' | 'revealed'>, i: number): boolean {
+  return s.order.indexOf(i) < s.revealed;
+}
+
+const SNAPSHOT_KEYS = ['revealed', 'phase', 'readSet'] as const;
 
 /**
- * The 12-house ritual, after HousesController in the Flutter app: lay the cards face down one by
- * one, then turn each over once its reading is in, never faster than MIN_REVEAL_STEP_MS.
- * A failed reading pauses the ritual until resume().
+ * The 12-house ritual: the cards are known from the start, so they are turned over on a clock
+ * (the first at once, then one every REVEAL_STEP_MS) without waiting for any reading. All 12
+ * readings are asked for at the start; each house has its own state and a failed one can be
+ * retried alone without holding up the others.
  */
 export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual {
   let state: RitualState = {
     ...snapshot,
+    order: [...snapshot.order],
     readSet: [...snapshot.readSet],
     ready: Array<boolean>(HOUSE_COUNT).fill(false),
     failed: Array<boolean>(HOUSE_COUNT).fill(false),
@@ -69,15 +79,23 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
   const readings: (string | null)[] = Array<string | null>(HOUSE_COUNT).fill(null);
   const inFlight = new Set<number>();
   const listeners = new Set<() => void>();
-  /** Loops waiting for "something arrived"; woken on any arrival, a new generation or dispose. */
-  let waiters: (() => void)[] = [];
-  let generation = 0;
   let disposed = false;
-  /** A deal/reveal loop is going; a second start() must not restart it (that would skip the pacing). */
+  let started = false;
+  /** The reveal clock is going; a second start() must not restart it (that would speed it up). */
   let running = false;
+  let awake = false;
 
   const isCancelled = () => disposed;
-  const alive = (g: number) => !disposed && g === generation;
+
+  /** Awake while cards are still turning or any reading is still on its way. */
+  function syncAwake() {
+    if (!started || disposed) return;
+    const waiting = state.ready.some((r, i) => !r && !state.failed[i]);
+    const want = state.phase === 'revealing' || waiting;
+    if (want === awake) return;
+    awake = want;
+    deps.setAwake(want);
+  }
 
   function update(patch: Partial<RitualState>) {
     if (disposed) return;
@@ -86,19 +104,12 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
     const snapshotChanged = SNAPSHOT_KEYS.some((k) => k in patch && state[k] !== patch[k]);
     state = { ...state, ...patch };
     if (snapshotChanged) {
-      const { cards, positions, placed, revealed, phase, readSet, selected } = state;
-      deps.save({ cards, positions, placed, revealed, phase, readSet, selected });
+      const { cards, positions, focus, order, revealed, phase, readSet } = state;
+      deps.save({ cards, positions, focus, order, revealed, phase, readSet });
     }
+    syncAwake();
     for (const fn of [...listeners]) fn();
   }
-
-  function wake() {
-    const ws = waiters;
-    waiters = [];
-    for (const w of ws) w();
-  }
-
-  const changed = () => new Promise<void>((resolve) => waiters.push(resolve));
 
   function setAt(arr: boolean[], i: number, value: boolean): boolean[] {
     if (arr[i] === value) return arr;
@@ -117,66 +128,24 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
         if (disposed) return;
         readings[i] = text;
         update({ ready: setAt(state.ready, i, true) });
-        wake();
       },
       () => {
         inFlight.delete(i);
         if (disposed) return;
         update({ failed: setAt(state.failed, i, true) });
-        wake();
       },
     );
   }
 
-  async function run(g: number) {
-    if (state.placed < HOUSE_COUNT) update({ phase: 'dealing' });
-    while (state.placed < HOUSE_COUNT) {
-      await deps.sleep(DEAL_STEP_MS);
-      if (!alive(g)) return;
-      update({ placed: state.placed + 1 });
-    }
-    await revealFrom(g, state.revealed);
-  }
-
-  async function revealFrom(g: number, start: number) {
-    update({ phase: 'revealing' });
-    for (let i = start; i < HOUSE_COUNT; i++) {
-      const shown = deps.now();
-      while (readings[i] === null && !state.failed[i]) {
-        await changed();
-        if (!alive(g)) return;
-      }
-      if (readings[i] === null) {
-        running = false;
-        update({ phase: 'paused' });
-        deps.setAwake(false);
-        return;
-      }
-      const waited = deps.now() - shown;
-      if (i > start && waited < MIN_REVEAL_STEP_MS) {
-        await deps.sleep(MIN_REVEAL_STEP_MS - waited);
-        if (!alive(g)) return;
-      }
-      update({ revealed: i + 1 });
+  async function reveal() {
+    if (state.revealed === 0) update({ revealed: 1 });
+    while (state.revealed < HOUSE_COUNT) {
+      await deps.sleep(REVEAL_STEP_MS);
+      if (disposed) return;
+      update({ revealed: state.revealed + 1 });
     }
     running = false;
     update({ phase: 'open' });
-    deps.setAwake(false);
-  }
-
-  function newGeneration(): number {
-    generation++;
-    wake();
-    return generation;
-  }
-
-  function resume() {
-    if (disposed || state.phase !== 'paused') return;
-    for (let i = 0; i < HOUSE_COUNT; i++) fetch(i);
-    const g = newGeneration();
-    running = true;
-    deps.setAwake(true);
-    void revealFrom(g, state.revealed);
   }
 
   return {
@@ -191,26 +160,20 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
     },
     start() {
       if (disposed) return;
-      if (state.phase === 'open') {
-        // After a reload the snapshot has no text; bring it back (from cache) and stay put.
-        for (let i = 0; i < state.revealed; i++) fetch(i);
-        return;
+      if (!started) {
+        started = true;
+        // After a reload the snapshot has no text; asking again brings it back (from the cache first).
+        // Only the first start asks: a failed house is asked again by retry(i), not by a later start().
+        for (let i = 0; i < HOUSE_COUNT; i++) fetch(i);
       }
-      if (state.phase === 'paused') {
-        resume();
-        return;
-      }
-      if (running) return; // already dealing/revealing: readings are already being fetched
-      for (let i = 0; i < HOUSE_COUNT; i++) fetch(i);
-      const g = newGeneration();
+      syncAwake();
+      if (state.phase !== 'revealing' || running) return;
       running = true;
-      deps.setAwake(true);
-      void run(g);
+      void reveal();
     },
-    resume,
-    tapCard(i) {
-      if (state.phase !== 'open') return;
-      update({ selected: state.selected === i ? null : i });
+    retry(i) {
+      if (disposed || !state.failed[i]) return;
+      fetch(i);
     },
     markRead(i) {
       if (state.readSet.includes(i)) return;
@@ -220,8 +183,8 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
       if (disposed) return;
       disposed = true;
       listeners.clear();
-      wake();
-      deps.setAwake(false);
+      if (awake) deps.setAwake(false);
+      awake = false;
     },
   };
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRitual, newSnapshot, type RitualDeps, type RitualSnapshot } from '../lib/ritual/engine';
+import { createRitual, isRevealed, newSnapshot, type RitualDeps, type RitualSnapshot } from '../lib/ritual/engine';
+import { revealOrder } from '../lib/ritual/houses';
 import { ReadingFailed } from '../lib/ritual/fetch-reading';
 import type { Card, Position } from '../lib/types';
 
@@ -17,7 +18,7 @@ interface Deferred {
  * cache check: a hit resolves at once and is not counted as a network call.
  */
 function setup(
-  snapshot: RitualSnapshot = newSnapshot({ cards, positions }),
+  snapshot: RitualSnapshot = newSnapshot({ cards, positions }, null),
   opts: { auto?: boolean; cache?: Map<number, string> } = {},
 ) {
   const auto = opts.auto ?? true;
@@ -72,7 +73,7 @@ function setup(
 }
 
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-const DEAL_ALL = 12 * 2500;
+const ALL = Array.from({ length: 12 }, (_, i) => i);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -81,320 +82,228 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('revealOrder', () => {
+  it('is house order without a focus', () => {
+    expect(revealOrder(null)).toEqual(ALL);
+  });
+  it('puts the focus first and keeps the rest in order', () => {
+    expect(revealOrder(6)).toEqual([6, 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11]);
+  });
+});
+
 describe('newSnapshot', () => {
-  it('starts at the beginning', () => {
-    expect(newSnapshot({ cards, positions })).toEqual({
+  it('starts face down with the order for the focus', () => {
+    expect(newSnapshot({ cards, positions }, 6)).toEqual({
       cards,
       positions,
-      placed: 0,
+      focus: 6,
+      order: [6, 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
       revealed: 0,
-      phase: 'dealing',
+      phase: 'revealing',
       readSet: [],
-      selected: null,
     });
   });
 });
 
-describe('dealing', () => {
-  it('lays a card every 2500 ms and moves to revealing', async () => {
-    const { ritual, deps } = setup(undefined, { auto: false });
-    ritual.start();
-    expect(deps.setAwake).toHaveBeenCalledWith(true);
-    expect(ritual.getState().placed).toBe(0);
-    await tick(2499);
-    expect(ritual.getState().placed).toBe(0);
-    await tick(1);
-    expect(ritual.getState().placed).toBe(1);
-    await tick(30000);
-    expect(ritual.getState().placed).toBe(12);
-    expect(ritual.getState().phase).toBe('revealing');
-    ritual.dispose();
-  });
-
-  it('saves the latest placed every time a card is laid', async () => {
-    const { ritual, saves } = setup(undefined, { auto: false });
-    ritual.start();
-    await tick(DEAL_ALL);
-    const placedSaves = saves.map((s) => s.placed);
-    for (let n = 1; n <= 12; n++) expect(placedSaves).toContain(n);
-    expect(saves.at(-1)?.placed).toBe(12);
-    // never saved out of order
-    expect([...placedSaves].sort((a, b) => a - b)).toEqual(placedSaves);
-    ritual.dispose();
-  });
-
-  it('asks for all 12 readings once at start', () => {
-    const { ritual, deps } = setup(undefined, { auto: false });
-    ritual.start();
-    ritual.start();
-    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
-    ritual.dispose();
+describe('isRevealed', () => {
+  it('follows the order, not the house number', () => {
+    const s = { order: revealOrder(6), revealed: 2 };
+    expect(isRevealed(s, 6)).toBe(true);
+    expect(isRevealed(s, 0)).toBe(true);
+    expect(isRevealed(s, 1)).toBe(false);
   });
 });
 
 describe('revealing', () => {
-  it('turns cards at least 1800 ms apart, then opens', async () => {
-    const { ritual, deps } = setup();
-    ritual.start();
-    await tick(DEAL_ALL);
-    expect(ritual.getState().revealed).toBe(1);
-    await tick(1799);
-    expect(ritual.getState().revealed).toBe(1);
-    await tick(1);
-    expect(ritual.getState().revealed).toBe(2);
-    await tick(1800 * 10);
-    expect(ritual.getState().revealed).toBe(12);
-    expect(ritual.getState().phase).toBe('open');
-    expect(deps.setAwake).toHaveBeenLastCalledWith(false);
-    expect(ritual.getState().ready).toEqual(Array(12).fill(true));
-    expect(ritual.reading(0)).toBe('reading 0');
-  });
-
-  it('waits on a reading that has not arrived', async () => {
-    const { ritual, held, settle } = setup();
-    held.add(2);
-    ritual.start();
-    await tick(DEAL_ALL + 60000);
-    expect(ritual.getState().revealed).toBe(2);
-    expect(ritual.getState().ready[2]).toBe(false);
-    expect(ritual.reading(2)).toBeNull();
-    await settle(2);
-    expect(ritual.getState().revealed).toBe(3);
-    await tick(1800 * 9);
-    expect(ritual.getState().revealed).toBe(12);
-    expect(ritual.getState().phase).toBe('open');
-  });
-
-  it('pauses on a failed reading and resumes', async () => {
-    const { ritual, deps, failOnce, awake } = setup();
-    failOnce.add(4);
-    ritual.start();
-    await tick(DEAL_ALL + 1800 * 4);
-    const s = ritual.getState();
-    expect(s.phase).toBe('paused');
-    expect(s.revealed).toBe(4);
-    expect(s.failed[4]).toBe(true);
-    expect(awake.at(-1)).toBe(false);
-
-    ritual.resume();
-    expect(awake.at(-1)).toBe(true);
-    await tick(0);
-    expect(ritual.getState().failed[4]).toBe(false);
-    // Flutter behaviour: the first card after resume shows as soon as its reading is in
-    expect(ritual.getState().revealed).toBe(5);
-    await tick(1800 * 8);
-    expect(ritual.getState().revealed).toBe(12);
-    expect(ritual.getState().phase).toBe('open');
-    expect(vi.mocked(deps.fetchReading).mock.calls.filter(([i]) => i === 4)).toHaveLength(2);
-  });
-
-  it('resume twice in a row fetches the failed house once (Review Focus 3)', async () => {
-    const { ritual, deps, failOnce, held, settle } = setup();
-    failOnce.add(4);
-    ritual.start();
-    await tick(DEAL_ALL + 1800 * 4);
-    expect(ritual.getState().phase).toBe('paused');
-
-    held.add(4);
-    vi.mocked(deps.fetchReading).mockClear();
-    ritual.resume();
-    ritual.resume();
-    expect(vi.mocked(deps.fetchReading).mock.calls.map(([i]) => i)).toEqual([4]);
-    await settle(4);
-    await tick(1800 * 8);
-    expect(ritual.getState().revealed).toBe(12);
-    expect(vi.mocked(deps.fetchReading).mock.calls.map(([i]) => i)).toEqual([4]);
-  });
-
-  it('start() again while revealing keeps the 1800 ms pacing', async () => {
-    const { ritual, deps } = setup();
-    ritual.start();
-    await tick(DEAL_ALL);
-    expect(ritual.getState().revealed).toBe(1);
-    const fetches = vi.mocked(deps.fetchReading).mock.calls.length;
-    ritual.start();
-    await tick(1);
-    expect(ritual.getState().revealed).toBe(1);
-    await tick(1798);
-    expect(ritual.getState().revealed).toBe(1);
-    await tick(1);
-    expect(ritual.getState().revealed).toBe(2);
-    expect(vi.mocked(deps.fetchReading).mock.calls.length).toBe(fetches);
-    await tick(1800 * 10);
-    expect(ritual.getState().revealed).toBe(12);
-    expect(ritual.getState().phase).toBe('open');
-  });
-
-  it('start() again while dealing does not restart the deal timer', async () => {
+  it('turns the first card at once and one more every REVEAL_STEP_MS without waiting for readings', async () => {
     const { ritual } = setup(undefined, { auto: false });
     ritual.start();
-    await tick(2000);
-    ritual.start();
-    await tick(500);
-    expect(ritual.getState().placed).toBe(1);
-    ritual.dispose();
-  });
-
-  it('resume() does nothing unless paused', async () => {
-    const { ritual } = setup();
-    ritual.start();
-    await tick(2500);
-    ritual.resume();
-    expect(ritual.getState().phase).toBe('dealing');
-    expect(ritual.getState().revealed).toBe(0);
-    await tick(2500);
-    expect(ritual.getState().placed).toBe(2);
-    expect(ritual.getState().revealed).toBe(0);
-    ritual.dispose();
-  });
-
-  it('a big jump of time reveals one card at a time up to 12 (Review Focus 1)', async () => {
-    const { ritual } = setup();
-    const seen: number[] = [];
-    ritual.subscribe(() => {
-      const r = ritual.getState().revealed;
-      if (seen.at(-1) !== r) seen.push(r);
-    });
-    ritual.start();
-    await tick(2500 * 5);
-    await tick(120000);
+    expect(ritual.getState().revealed).toBe(1);
+    await tick(2499);
+    expect(ritual.getState().revealed).toBe(1);
+    await tick(1);
+    expect(ritual.getState().revealed).toBe(2);
+    expect(ritual.getState().phase).toBe('revealing');
+    await tick(2500 * 10);
     expect(ritual.getState().revealed).toBe(12);
-    expect(seen).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ritual.getState().phase).toBe('open');
+    ritual.dispose();
+  });
+
+  it('opens the chosen house first', () => {
+    const { ritual } = setup(newSnapshot({ cards, positions }, 6), { auto: false });
+    ritual.start();
+    const s = ritual.getState();
+    expect(isRevealed(s, 6)).toBe(true);
+    expect(isRevealed(s, 0)).toBe(false);
+    ritual.dispose();
+  });
+
+  it('asks for all 12 readings at start', () => {
+    const { ritual, deps, network } = setup(undefined, { auto: false });
+    ritual.start();
+    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
+    expect([...network].sort((a, b) => a - b)).toEqual(ALL);
+    ritual.dispose();
+  });
+
+  it('a failed house does not stop the others', async () => {
+    const { ritual, failOnce } = setup();
+    failOnce.add(2);
+    ritual.start();
+    await tick(0);
+    const s = ritual.getState();
+    expect(s.failed[2]).toBe(true);
+    expect(s.ready.filter(Boolean)).toHaveLength(11);
+    expect(s.ready[2]).toBe(false);
+    await tick(2500 * 11);
+    expect(ritual.getState().revealed).toBe(12);
+    expect(ritual.getState().phase).toBe('open');
+    expect(ritual.reading(3)).toBe('reading 3');
+    ritual.dispose();
+  });
+
+  it('retry asks again only for the failed house', async () => {
+    const { ritual, failOnce, network } = setup();
+    failOnce.add(2);
+    ritual.start();
+    await tick(0);
+    expect(network.filter((i) => i === 2)).toHaveLength(1);
+    ritual.retry(3); // not failed: nothing happens
+    expect(network.filter((i) => i === 3)).toHaveLength(1);
+    ritual.retry(2);
+    await tick(0);
+    expect(network.filter((i) => i === 2)).toHaveLength(2);
+    expect(ritual.getState().failed[2]).toBe(false);
+    expect(ritual.getState().ready[2]).toBe(true);
+    ritual.retry(2); // ready now: nothing happens
+    expect(network.filter((i) => i === 2)).toHaveLength(2);
+    ritual.dispose();
+  });
+
+  it('a second start does not speed up the reveal', async () => {
+    const { ritual, deps } = setup(undefined, { auto: false });
+    ritual.start();
+    await tick(1000);
+    ritual.start();
+    await tick(1500);
+    expect(ritual.getState().revealed).toBe(2);
+    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
+    ritual.dispose();
+  });
+
+  it('a later start() does not ask again for a failed house', async () => {
+    const { ritual, failOnce, network } = setup();
+    failOnce.add(2);
+    ritual.start();
+    await tick(0);
+    ritual.start();
+    await tick(0);
+    expect(network.filter((i) => i === 2)).toHaveLength(1);
+    ritual.dispose();
   });
 });
 
 describe('restore', () => {
-  it('continues a restored ritual without going back', async () => {
-    const cache = new Map<number, string>();
-    for (let i = 0; i < 6; i++) cache.set(i, `cached ${i}`);
-    const snap: RitualSnapshot = {
-      ...newSnapshot({ cards, positions }),
-      placed: 12,
-      revealed: 6,
-      phase: 'revealing',
-    };
-    const { ritual, network, deps } = setup(snap, { cache });
-    const placedSeen: number[] = [];
-    ritual.subscribe(() => placedSeen.push(ritual.getState().placed));
+  it('restores mid-reveal and carries on', async () => {
+    const snap = { ...newSnapshot({ cards, positions }, 6), revealed: 5 };
+    const { ritual } = setup(snap, { auto: false });
     ritual.start();
-    expect(deps.setAwake).toHaveBeenCalledWith(true);
-    await tick(0);
-    expect(network.sort((a, b) => a - b)).toEqual([6, 7, 8, 9, 10, 11]);
-    expect(ritual.reading(0)).toBe('cached 0');
-    expect(ritual.getState().revealed).toBe(7);
-    await tick(1800 * 5);
-    expect(ritual.getState().revealed).toBe(12);
+    expect(ritual.getState().revealed).toBe(5);
+    expect(ritual.getState().order).toEqual(snap.order);
+    await tick(2500);
+    expect(ritual.getState().revealed).toBe(6);
+    await tick(2500 * 6);
     expect(ritual.getState().phase).toBe('open');
-    expect(placedSeen.every((p) => p === 12)).toBe(true);
+    ritual.dispose();
   });
 
-  it('start() on paused works like resume()', async () => {
-    const snap: RitualSnapshot = {
-      ...newSnapshot({ cards, positions }),
-      placed: 12,
-      revealed: 4,
-      phase: 'paused',
-    };
+  it('restored open ritual refetches every reading', async () => {
+    const snap: RitualSnapshot = { ...newSnapshot({ cards, positions }, null), revealed: 12, phase: 'open' };
     const { ritual, deps } = setup(snap);
     ritual.start();
-    expect(ritual.getState().phase).toBe('revealing');
-    expect(deps.setAwake).toHaveBeenCalledWith(true);
-    await tick(1800 * 8);
-    expect(ritual.getState().revealed).toBe(12);
-    expect(ritual.getState().phase).toBe('open');
-  });
-
-  it('start() on open brings back the readings and stays open', async () => {
-    const snap: RitualSnapshot = {
-      ...newSnapshot({ cards, positions }),
-      placed: 12,
-      revealed: 12,
-      phase: 'open',
-      readSet: [3],
-      selected: 2,
-    };
-    const { ritual, deps, held, settle } = setup(snap);
-    held.add(5);
-    ritual.start();
-    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
-    await tick(0);
-    expect(ritual.getState().phase).toBe('open');
-    expect(ritual.reading(0)).toBe('reading 0');
-    expect(ritual.reading(5)).toBeNull();
-    await settle(5);
-    expect(ritual.reading(5)).toBe('reading 5');
-    expect(ritual.getState().ready).toEqual(Array(12).fill(true));
-    await tick(60000);
-    expect(ritual.getState().phase).toBe('open');
-    expect(ritual.getState().selected).toBe(2);
-    expect(ritual.getState().readSet).toEqual([3]);
-    expect(deps.setAwake).not.toHaveBeenCalledWith(true);
-  });
-
-  it('a second start() on open retries a revealed house whose refetch failed, and only that one', async () => {
-    const snap: RitualSnapshot = {
-      ...newSnapshot({ cards, positions }),
-      placed: 12,
-      revealed: 12,
-      phase: 'open',
-    };
-    const { ritual, deps, failOnce, network } = setup(snap);
-    failOnce.add(4);
-    ritual.start();
-    await tick(0);
-    expect(ritual.getState().failed[4]).toBe(true);
-    expect(ritual.reading(4)).toBeNull();
-    expect(deps.fetchReading).toHaveBeenCalledTimes(12);
-
-    ritual.start(); // the retry button on the reading page
-    await tick(0);
-    expect(deps.fetchReading).toHaveBeenCalledTimes(13);
-    expect(network.filter((i) => i === 4)).toHaveLength(2);
-    expect(ritual.getState().failed[4]).toBe(false);
-    expect(ritual.reading(4)).toBe('reading 4');
-    expect(ritual.getState().phase).toBe('open');
-  });
-
-  it('start() on open does not refetch a house still in flight', async () => {
-    const snap: RitualSnapshot = { ...newSnapshot({ cards, positions }), placed: 12, revealed: 12, phase: 'open' };
-    const { ritual, deps, held } = setup(snap);
-    held.add(7);
-    ritual.start();
-    await tick(0);
-    ritual.start();
     await tick(0);
     expect(deps.fetchReading).toHaveBeenCalledTimes(12);
+    expect(ritual.getState().phase).toBe('open');
+    expect(ritual.getState().ready.every(Boolean)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    ritual.dispose();
+  });
+
+  it('readings come back from the cache without touching the network', async () => {
+    const snap: RitualSnapshot = { ...newSnapshot({ cards, positions }, null), revealed: 12, phase: 'open' };
+    const cache = new Map(ALL.map((i) => [i, `cached ${i}`] as const));
+    const { ritual, network } = setup(snap, { cache });
+    ritual.start();
+    await tick(0);
+    expect(network).toEqual([]);
+    expect(ritual.reading(4)).toBe('cached 4');
+    ritual.dispose();
   });
 });
 
-describe('tapCard and markRead', () => {
-  it('tapCard only works when open and toggles', async () => {
-    const { ritual, saves } = setup();
+describe('persistence and wake lock', () => {
+  it('saves the snapshot on each change', async () => {
+    const { ritual, saves } = setup(newSnapshot({ cards, positions }, 6), { auto: false });
     ritual.start();
-    await tick(DEAL_ALL);
-    expect(ritual.getState().phase).toBe('revealing');
-    ritual.tapCard(0);
-    expect(ritual.getState().selected).toBeNull();
-    await tick(1800 * 11);
-    expect(ritual.getState().phase).toBe('open');
-    ritual.tapCard(3);
-    expect(ritual.getState().selected).toBe(3);
-    expect(saves.at(-1)?.selected).toBe(3);
-    ritual.tapCard(5);
-    expect(ritual.getState().selected).toBe(5);
-    ritual.tapCard(5);
-    expect(ritual.getState().selected).toBeNull();
+    await tick(2500 * 11);
+    expect(saves.map((s) => s.revealed)).toEqual([...Array.from({ length: 12 }, (_, i) => i + 1), 12]); // the last is phase -> open
+    expect(saves.at(-1)?.phase).toBe('open');
+    expect(saves.at(-1)?.order).toEqual(revealOrder(6));
+    expect(saves.at(-1)).not.toHaveProperty('ready');
+    ritual.markRead(5);
+    ritual.markRead(5);
+    expect(saves.at(-1)?.readSet).toEqual([5]);
+    ritual.dispose();
   });
 
-  it('markRead is idempotent', () => {
-    const { ritual, deps } = setup();
+  it('keeps the wake lock until readings settle', async () => {
+    const { ritual, awake, settle, fail } = setup(undefined, { auto: false });
+    ritual.start();
+    expect(awake).toEqual([true]);
+    await tick(2500 * 11);
+    expect(ritual.getState().phase).toBe('open');
+    expect(awake).toEqual([true]); // revealed, but readings still on their way
+    for (let i = 0; i < 11; i++) await settle(i);
+    expect(awake).toEqual([true]);
+    await fail(11);
+    expect(awake).toEqual([true, false]);
+    ritual.dispose();
+  });
+
+  it('releases the wake lock only once for a ritual that settles before it opens', async () => {
+    const { ritual, awake } = setup();
+    ritual.start();
+    await tick(0);
+    expect(awake).toEqual([true]); // still revealing
+    await tick(2500 * 11);
+    expect(awake).toEqual([true, false]);
+    ritual.dispose();
+    expect(awake).toEqual([true, false]);
+  });
+
+  it('asks for the wake lock again when a retry is under way', async () => {
+    const { ritual, awake, failOnce } = setup();
+    failOnce.add(1);
+    ritual.start();
+    await tick(2500 * 11);
+    expect(awake).toEqual([true, false]);
+    ritual.retry(1);
+    expect(awake).toEqual([true, false, true]);
+    await tick(0);
+    expect(awake).toEqual([true, false, true, false]);
+    ritual.dispose();
+  });
+});
+
+describe('markRead', () => {
+  it('is idempotent and sorted', () => {
+    const { ritual } = setup(undefined, { auto: false });
+    ritual.markRead(4);
     ritual.markRead(2);
-    const after = ritual.getState();
-    const saveCount = vi.mocked(deps.save).mock.calls.length;
-    ritual.markRead(2);
-    expect(ritual.getState()).toBe(after);
-    expect(ritual.getState().readSet).toEqual([2]);
-    expect(vi.mocked(deps.save).mock.calls.length).toBe(saveCount);
+    ritual.markRead(4);
+    expect(ritual.getState().readSet).toEqual([2, 4]);
+    ritual.dispose();
   });
 });
 
@@ -445,7 +354,7 @@ describe('dispose', () => {
     expect(fn).not.toHaveBeenCalled();
     expect(vi.mocked(deps.save).mock.calls.length).toBe(saveCount);
     ritual.start();
-    ritual.resume();
+    ritual.retry(0);
     await tick(10000);
     expect(ritual.getState()).toBe(frozen);
   });
