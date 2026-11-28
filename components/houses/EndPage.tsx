@@ -45,14 +45,13 @@ export default function EndPage() {
   );
 
   const spec = state && open ? overviewSpec(state, leadOf, showHouse, host) : null;
-  const { error, busy, run, reset } = useShareImage(spec);
+  const { error, busy, run } = useShareImage(spec);
 
   useLayoutEffect(
     () => () => {
       setShowHouse(false);
-      reset();
     },
-    [reset],
+    [],
   );
 
   if (!state || !open) return <main className={styles.page} />;
@@ -73,7 +72,7 @@ export default function EndPage() {
         {overviewLead && (
           <FramedBox className={styles.overview}>
             <p className={styles.overviewLabel}>ภาพรวมจากไพ่สรุปคำทำนาย</p>
-            <p className={styles.overviewText} dangerouslySetInnerHTML={{ __html: overviewLead }} />
+            <div className={styles.overviewText} dangerouslySetInnerHTML={{ __html: overviewLead }} />
           </FramedBox>
         )}
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RitualState } from '../lib/ritual/engine';
 import { revealOrder } from '../lib/ritual/houses';
-import { FALLBACK_QUOTE, fitLines, overviewSpec, QUOTE_LAST_BASELINE, QUOTE_LINE_HEIGHT, sameOriginCardUrl, shareLayout, singleSpec, wrapThai } from '../lib/share-image';
+import { FALLBACK_QUOTE, fitLines, hasLead, overviewSpec, QUOTE_LAST_BASELINE, QUOTE_LINE_HEIGHT, sameOriginCardUrl, shareLayout, singleSpec, wrapThai } from '../lib/share-image';
 
 describe('sameOriginCardUrl', () => {
   it('maps the card bucket to the same-origin path', () => {
@@ -76,9 +76,12 @@ describe('overviewSpec', () => {
     expect(overviewSpec(state(6), () => null, false, 'h').houseLabel).toBeNull();
     expect(overviewSpec(state(6), () => null, true, 'h').houseLabel).toBe('เรือนความรัก');
   });
-  it('quotes the lead of the middle house, or the fallback', () => {
-    expect(overviewSpec(state(6), (i) => (i === 6 ? 'ประโยคนำ' : 'อื่น'), false, 'h').quote).toBe('ประโยคนำ');
-    expect(overviewSpec(state(6), () => null, false, 'h').quote).toBe(FALLBACK_QUOTE);
+  it('quotes the lead of the middle house only when the house name is shown, otherwise the neutral line', () => {
+    const lead = (i: number) => (i === 6 ? 'ประโยคนำ' : 'อื่น');
+    expect(overviewSpec(state(6), lead, true, 'h').quote).toBe('ประโยคนำ');
+    expect(overviewSpec(state(6), lead, false, 'h').quote).toBe(FALLBACK_QUOTE);
+    expect(hasLead(overviewSpec(state(6), lead, false, 'h'))).toBe(false);
+    expect(overviewSpec(state(6), () => null, true, 'h').quote).toBe(FALLBACK_QUOTE);
     expect(FALLBACK_QUOTE).toBe('ไพ่บอกทางไว้ให้แล้ว');
   });
   it('carries the host', () => {
@@ -140,5 +143,29 @@ describe('fitLines', () => {
     expect(lines).toHaveLength(2);
     expect(measure(lines[1])).toBeLessThanOrEqual(100);
     expect(lines[1].endsWith('…')).toBe(true);
+  });
+});
+
+describe('grapheme-safe breaking', () => {
+  const measure = (s: string) => [...s].length * 10;
+  const marks = /^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
+  it('never starts a wrapped line with a combining mark', () => {
+    const text = 'ได้ที่นี่ ได้ที่นี่ ได้ที่นี่ ได้ที่นี่'.replace(/ /g, '');
+    for (const width of [20, 30, 40, 50, 60]) {
+      const lines = wrapThai(text, width, measure);
+      for (const l of lines) expect(l).not.toMatch(marks);
+      expect(lines.join('')).toBe(text);
+    }
+  });
+  it('cuts truncation on a grapheme boundary, so no mark is separated from its consonant', () => {
+    const text = 'ได้ที่นี่'.repeat(10);
+    for (const width of [40, 50, 60, 70]) {
+      const lines = fitLines(text, width, 2, measure);
+      const last = lines[1];
+      expect(last.endsWith('…')).toBe(true);
+      const body = last.slice(0, -1);
+      expect(text.startsWith(lines[0] + body)).toBe(true);
+      expect(text.slice(lines[0].length + body.length)).not.toMatch(marks);
+    }
   });
 });

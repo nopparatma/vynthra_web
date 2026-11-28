@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { saveImage, shareImage } from '@/lib/share-file';
 import { renderShareImage, type ShareSpec } from '@/lib/share-image';
 
@@ -18,7 +18,7 @@ export function useShareImage(spec: ShareSpec | null) {
   const [busy, setBusy] = useState(false);
   const latest = useRef<Render | null>(null);
   const working = useRef(false);
-  const alive = useRef(true);
+  const epoch = useRef(0);
   const key = spec ? JSON.stringify(spec) : null;
 
   const ensure = useCallback((s: ShareSpec): Render => {
@@ -41,12 +41,15 @@ export function useShareImage(spec: ShareSpec | null) {
     return r;
   }, []);
 
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  useLayoutEffect(
+    () => () => {
+      epoch.current += 1;
+      working.current = false;
+      setBusy(false);
+      setError(null);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (spec) ensure(spec);
@@ -57,6 +60,8 @@ export function useShareImage(spec: ShareSpec | null) {
     async (mode: 'save' | 'share', filename: string, s: ShareSpec) => {
       if (working.current) return;
       working.current = true;
+      const mine = epoch.current;
+      const stale = () => epoch.current !== mine;
       setError(null);
       try {
         let blob = ensure(s).blob;
@@ -65,16 +70,20 @@ export function useShareImage(spec: ShareSpec | null) {
           try {
             blob = await ensure(s).promise;
           } catch {
+            if (stale()) return;
             blob = await ensure(s).promise;
           }
         }
+        if (stale()) return;
         if (mode === 'save') await saveImage(blob, filename);
         else await shareImage(blob, filename);
       } catch {
-        if (alive.current) setError(SHARE_ERROR);
+        if (!stale()) setError(SHARE_ERROR);
       } finally {
-        working.current = false;
-        if (alive.current) setBusy(false);
+        if (!stale()) {
+          working.current = false;
+          setBusy(false);
+        }
       }
     },
     [ensure],

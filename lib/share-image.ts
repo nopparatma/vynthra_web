@@ -16,11 +16,18 @@ export function sameOriginCardUrl(imageUrl: string | undefined): string | null {
   return url.hostname === CARD_IMG_HOST ? `/card-img${url.pathname}` : null;
 }
 
+function graphemes(text: string): string[] {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    return Array.from(new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(text), (p) => p.segment);
+  }
+  return Array.from(text);
+}
+
 export function wrapThai(text: string, maxWidth: number, measure: (s: string) => number): string[] {
   const segmenter =
     typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
   const pieces = (s: string): string[] =>
-    segmenter ? Array.from(segmenter.segment(s), (p) => p.segment) : Array.from(s);
+    segmenter ? Array.from(segmenter.segment(s), (p) => p.segment) : graphemes(s);
 
   const out: string[] = [];
   for (const paragraph of text.split('\n')) {
@@ -40,7 +47,7 @@ export function wrapThai(text: string, maxWidth: number, measure: (s: string) =>
         line = piece.trimStart();
         continue;
       }
-      for (const ch of Array.from(piece)) {
+      for (const ch of graphemes(piece)) {
         if (line && measure(line + ch) > maxWidth) flush();
         line += ch;
       }
@@ -74,7 +81,7 @@ export function overviewSpec(
   return {
     kind: 'overview',
     cards: [centre, ...beside].map((i) => faceOf(s, i)),
-    quote: leadOf(centre) ?? FALLBACK_QUOTE,
+    quote: (showHouse ? leadOf(centre) : null) ?? FALLBACK_QUOTE,
     houseLabel: showHouse ? `เรือน${HOUSE_SHORT[centre]}` : null,
     host,
   };
@@ -128,7 +135,7 @@ export function fitLines(text: string, maxWidth: number, maxLines: number, measu
   const lines = wrapThai(text, maxWidth, measure);
   if (lines.length <= maxLines) return lines;
   const kept = lines.slice(0, maxLines);
-  const last = Array.from(kept[maxLines - 1]);
+  const last = graphemes(kept[maxLines - 1]);
   while (last.length > 0 && measure(`${last.join('')}…`) > maxWidth) last.pop();
   kept[maxLines - 1] = `${last.join('').trimEnd()}…`;
   return kept;

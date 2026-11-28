@@ -33,7 +33,7 @@ export default function ReadingRoute() {
   const onSaveImage = useCallback(
     (house: number) => {
       if (!ritual || !state) return;
-      void run('save', `vynthra-house-${house + 1}.png`, singleSpec(state, house, leadTextOf(ritual.reading(house)), location.host));
+      void run('save', 'vynthra-card.png', singleSpec(state, house, leadTextOf(ritual.reading(house)), location.host));
     },
     [ritual, state, run],
   );

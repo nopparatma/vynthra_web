@@ -61,7 +61,8 @@ const show = (mode: 'visible' | 'hidden' = 'visible') =>
 const text = () => host.textContent ?? '';
 const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label))!;
 const click = (el: Element) => act(async () => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-const preview = () => host.querySelector('[data-testid="share-preview"]')!.textContent ?? '';
+const preview = () =>
+  [...host.querySelectorAll('p')].find((p) => p.textContent === 'ไพ่ 12 เรือน ของฉัน')!.parentElement!.textContent ?? '';
 
 beforeEach(() => {
   replace.mockClear();
@@ -155,13 +156,22 @@ describe('the house name choice', () => {
     expect(button('ไม่บอกเรื่องที่ดู').getAttribute('aria-pressed')).toBe('true');
     expect(preview()).not.toContain('เรือนความรัก');
   });
-  it('shows the lead line in the preview only when there is a real lead', async () => {
+  it('keeps the lead out of the picture until the house name is shown, then quotes it', async () => {
     use(state(), { 6: '<p class="lead">รักคุณมาก</p>' });
     await show();
+    expect(preview()).not.toContain('ไพ่บอกว่า');
+    expect(preview()).not.toContain('รักคุณมาก');
+    expect(preview()).toContain('ไพ่บอกทางไว้ให้แล้ว');
+    await click(button('บอกชื่อเรือน'));
     expect(preview()).toContain('ไพ่บอกว่า');
     expect(preview()).toContain('รักคุณมาก');
+    await click(button('ไม่บอกเรื่องที่ดู'));
+    expect(preview()).not.toContain('รักคุณมาก');
+  });
+  it('shows no lead line with the house name when there is no real lead', async () => {
     use(state());
     await show();
+    await click(button('บอกชื่อเรือน'));
     expect(preview()).not.toContain('ไพ่บอกว่า');
     expect(preview()).toContain('ไพ่บอกทางไว้ให้แล้ว');
   });
@@ -175,7 +185,7 @@ describe('saving and sharing', () => {
     expect(renderShareImage).toHaveBeenCalledTimes(1);
     const spec = renderShareImage.mock.calls[0][0];
     expect(spec.kind).toBe('overview');
-    expect(spec.quote).toBe('รักคุณมาก');
+    expect(spec.quote).toBe('ไพ่บอกทางไว้ให้แล้ว');
     expect(spec.houseLabel).toBeNull();
     expect(saveImage).toHaveBeenCalledTimes(1);
     expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
@@ -265,6 +275,37 @@ describe('the picture is drawn ahead of the tap', () => {
     await act(async () => d.resolve(blob));
     expect(saveImage.mock.calls[0][0]).toBe(blob);
     expect(renderShareImage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('leaving while a tap waits for the picture', () => {
+  it('neither saves nor shares after the page was hidden, and the buttons work again when shown', async () => {
+    use(state());
+    let resolve!: (b: Blob) => void;
+    renderShareImage.mockReturnValueOnce(new Promise<Blob>((r) => (resolve = r)));
+    await show();
+    await click(button('บันทึกภาพ'));
+    expect(button('บันทึกภาพ').disabled).toBe(true);
+    await show('hidden');
+    await act(async () => resolve(new Blob(['late'], { type: 'image/png' })));
+    await show('visible');
+    expect(saveImage).not.toHaveBeenCalled();
+    expect(shareImage).not.toHaveBeenCalled();
+    expect(button('บันทึกภาพ').disabled).toBe(false);
+    expect(button('แชร์ให้เพื่อน').disabled).toBe(false);
+    expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
+    await click(button('บันทึกภาพ'));
+    expect(saveImage).toHaveBeenCalledTimes(1);
+  });
+  it('clears a shown error when the page is hidden and shown again', async () => {
+    use(state());
+    renderShareImage.mockRejectedValue(new Error('canvas'));
+    await show();
+    await click(button('บันทึกภาพ'));
+    expect(text()).toContain('สร้างภาพไม่สำเร็จ');
+    await show('hidden');
+    await show('visible');
+    expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
   });
 });
 

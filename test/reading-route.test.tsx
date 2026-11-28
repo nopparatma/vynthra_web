@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { RitualState } from '../lib/ritual/engine';
@@ -68,7 +68,7 @@ it('saves a single-card picture of this house with its lead and no house name', 
   const spec = renderShareImage.mock.calls[0][0];
   expect(spec).toMatchObject({ kind: 'single', quote: 'ใบนี้ดี', houseLabel: null });
   expect(spec.cards[0].name).toBe('เทพ2');
-  expect(saveImage).toHaveBeenCalledWith(expect.any(Blob), 'vynthra-house-3.png');
+  expect(saveImage).toHaveBeenCalledWith(expect.any(Blob), 'vynthra-card.png');
 });
 
 it('shows the error under the button when the picture fails', async () => {
@@ -99,4 +99,37 @@ it('draws the picture for a face-up house while other cards are still turning', 
   current.state = { ...current.state, phase: 'revealing', revealed: 6 };
   await act(async () => root.render(<ReadingRoute />));
   expect(renderShareImage).toHaveBeenCalledTimes(1);
+});
+
+const showIn = (mode: 'visible' | 'hidden') =>
+  act(async () =>
+    root.render(
+      <Activity mode={mode}>
+        <ReadingRoute />
+      </Activity>,
+    ),
+  );
+const saveButton = () => [...host.querySelectorAll('button')].find((x) => x.textContent?.includes('บันทึกภาพไพ่ใบนี้'))!;
+
+it('drops a tap that was waiting when the page was hidden and leaves the button usable', async () => {
+  let resolve!: (b: Blob) => void;
+  renderShareImage.mockReturnValueOnce(new Promise<Blob>((r) => (resolve = r)));
+  await showIn('visible');
+  await act(async () => saveButton().dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await showIn('hidden');
+  await act(async () => resolve(new Blob(['late'])));
+  await showIn('visible');
+  expect(saveImage).not.toHaveBeenCalled();
+  expect(saveButton().hasAttribute('disabled')).toBe(false);
+  expect(host.textContent).not.toContain('สร้างภาพไม่สำเร็จ');
+});
+
+it('clears the error when the page is hidden and shown again', async () => {
+  renderShareImage.mockRejectedValue(new Error('x'));
+  await showIn('visible');
+  await act(async () => saveButton().dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  expect(host.textContent).toContain('สร้างภาพไม่สำเร็จ ลองอีกครั้ง');
+  await showIn('hidden');
+  await showIn('visible');
+  expect(host.textContent).not.toContain('สร้างภาพไม่สำเร็จ');
 });

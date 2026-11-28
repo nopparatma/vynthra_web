@@ -22,7 +22,7 @@ export default function ShareCard({ spec, showHouse, onShowHouse, busy, error, o
   const [centre, left, right] = spec.cards;
   return (
     <div className={styles.wrap}>
-      <div className={styles.preview} data-testid="share-preview">
+      <div className={styles.preview}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.logo} src="/images/vynthra_logo.png" width={70} height={70} alt="" />
         <p className={`foil ${styles.title}`}>ไพ่ 12 เรือน ของฉัน</p>
