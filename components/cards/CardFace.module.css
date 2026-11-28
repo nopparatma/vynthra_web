@@ -8,11 +8,32 @@
 }
 
 .fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  container-type: inline-size;
   width: 100%;
   height: 100%;
   background: var(--card-cream);
   border: 2px solid #fff;
+  box-sizing: border-box;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6cqw;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 6cqw;
+  text-align: center;
+}
+
+.name {
+  max-width: 100%;
+  color: #14122b;
+  font-weight: 700;
+  font-size: max(12px, 15cqw);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
