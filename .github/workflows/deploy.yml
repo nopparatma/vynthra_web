@@ -1,0 +1,118 @@
+name: Test and deploy
+
+on:
+  push:
+    branches:
+      - main      # deploys to vynthra-web (prod)
+      - 'rc/**'   # deploys to vynthra-web-dev
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_CLI: vercel@65.16.0
+
+# One run at a time per branch, so two runs never resolve the same version.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      is_new: ${{ steps.resolve.outputs.is_new }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # lets the resolver see the parent of a merge commit on main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Version comes from git tags (see .github/scripts/resolve-version.mjs):
+      #   rc/**: patch +1 on every run
+      #   main:  no increment; reuses the version of the commit that passed rc
+      - name: Resolve version
+        id: resolve
+        if: github.event_name == 'push'
+        run: |
+          export BASE_VERSION=$(node -p "require('./package.json').version")
+          node .github/scripts/resolve-version.mjs
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ github.ref_name == 'main' && vars.VERCEL_PROJECT_ID_PROD || vars.VERCEL_PROJECT_ID_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check deploy credentials
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::VERCEL_TOKEN secret is not set (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          echo "Deploying to ${{ github.ref_name == 'main' && 'vynthra-web (prod)' || 'vynthra-web-dev' }}"
+
+      # Each web project serves the site from its production deployment,
+      # so both targets deploy with --prod; the project id selects dev or prod.
+      - name: Pull Vercel project settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      # NEXT_PUBLIC_* values are baked in at build time. Values set here win over
+      # .env.production, so an rc build points at the dev API.
+      - name: Build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          NEXT_PUBLIC_APP_VERSION: ${{ needs.test.outputs.version }}
+          NEXT_PUBLIC_APP_ENV: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+          NEXT_PUBLIC_API_URL: ${{ github.ref_name == 'main' && 'https://vynthra-service.vercel.app' || 'https://vynthra-service-dev.vercel.app' }}
+        run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  # rc/**: record this run's version as a tag once it is deployed (main adds no tag).
+  tag:
+    name: Tag build
+    needs: [test, deploy]
+    if: needs.test.outputs.is_new == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create and push tag
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v${VERSION}" -m "v${VERSION}"
+          git push origin "v${VERSION}"
