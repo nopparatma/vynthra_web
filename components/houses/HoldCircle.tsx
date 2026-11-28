@@ -6,6 +6,7 @@ import styles from './HoldCircle.module.css';
 interface Props {
   progress: number;
   held: boolean;
+  labelledBy: string;
   onPress(): void;
   onRelease(): void;
 }
@@ -13,7 +14,7 @@ interface Props {
 const R = 95;
 const CIRCUMFERENCE = 2 * Math.PI * R;
 
-export default function HoldCircle({ progress, held, onPress, onRelease }: Props) {
+export default function HoldCircle({ progress, held, labelledBy, onPress, onRelease }: Props) {
   const active = useRef<number | 'key' | null>(null);
   const handlers = useRef({ onPress, onRelease });
   useEffect(() => {
@@ -53,9 +54,8 @@ export default function HoldCircle({ progress, held, onPress, onRelease }: Props
     <button
       type="button"
       className={held ? `${styles.circle} ${styles.held}` : styles.circle}
-      aria-label="แตะวงกลมค้างไว้"
+      aria-labelledby={labelledBy}
       aria-pressed={held}
-      data-progress={shown.toFixed(3)}
       onPointerDown={(e) => {
         e.preventDefault();
         if (active.current !== null) return;

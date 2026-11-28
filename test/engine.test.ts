@@ -42,7 +42,6 @@ function setup(
       });
     }),
     sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
-    now: () => Date.now(),
     setAwake: vi.fn((on: boolean) => {
       awake.push(on);
     }),

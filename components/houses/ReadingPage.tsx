@@ -82,7 +82,7 @@ export default function ReadingPage({ onSaveImage, saveError }: Props) {
         {parts?.lead && (
           <FramedBox className={styles.lead}>
             <p className={styles.leadLabel}>ไพ่บอกว่า</p>
-            <p className={styles.leadText} dangerouslySetInnerHTML={{ __html: parts.lead }} />
+            <div className={styles.leadText} dangerouslySetInnerHTML={{ __html: parts.lead }} />
           </FramedBox>
         )}
 

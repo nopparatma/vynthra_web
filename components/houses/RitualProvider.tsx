@@ -34,7 +34,6 @@ function depsFor(snapshot: RitualSnapshot): RitualDeps {
         isCancelled,
       }),
     sleep,
-    now: () => Date.now(),
     setAwake: setWakeLock,
     save: (s) => session.set(RITUAL_KEY, JSON.stringify(s)),
   };

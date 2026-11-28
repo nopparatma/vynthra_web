@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import CardFan from '@/components/ui/CardFan';
 import HeroBand from '@/components/ui/HeroBand';
 import SiteNav from '@/components/ui/SiteNav';
@@ -17,6 +17,7 @@ export default function FocusPage() {
   const router = useRouter();
   const { beginNew } = useRitual();
 
+  const holdTitleId = useId();
   const [focus, setFocus] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
   const [held, setHeld] = useState(false);
@@ -121,8 +122,8 @@ export default function FocusPage() {
         </p>
 
         <section className={styles.hold}>
-          <h2 className={styles.holdTitle}>เอานิ้วแตะวงกลมค้างไว้ อย่ายกออก</h2>
-          <HoldCircle progress={progress} held={held} onPress={onPress} onRelease={onRelease} />
+          <h2 id={holdTitleId} className={styles.holdTitle}>เอานิ้วแตะวงกลมค้างไว้ อย่ายกออก</h2>
+          <HoldCircle labelledBy={holdTitleId} progress={progress} held={held} onPress={onPress} onRelease={onRelease} />
           <p className={styles.status} aria-live="polite">
             {held ? 'นิ่งไว้ อย่าเพิ่งยกนิ้ว' : ''}
           </p>

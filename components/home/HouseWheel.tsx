@@ -22,7 +22,7 @@ export default function HouseWheel() {
   const houses = Array.from({ length: HOUSE_COUNT }, (_, i) => i);
 
   return (
-    <svg className={styles.wheel} viewBox={`0 0 ${W} ${H}`} role="group">
+    <svg className={styles.wheel} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="12 เรือน">
       <circle cx={CX} cy={CY} r={R_OUT} className={styles.ring} />
       <circle cx={CX} cy={CY} r={R_IN} className={styles.disc} />
       {houses.map((i) => {

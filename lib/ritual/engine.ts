@@ -23,7 +23,6 @@ export interface RitualState extends RitualSnapshot {
 export interface RitualDeps {
   fetchReading(i: number, isCancelled: () => boolean): Promise<string>;
   sleep: Sleep;
-  now(): number;
   setAwake(on: boolean): void;
   save(s: RitualSnapshot): void;
 }

@@ -27,8 +27,9 @@ const tick = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-const circle = () => host.querySelector<HTMLButtonElement>('button[data-progress]')!;
-const progress = () => Number(circle().dataset.progress);
+const circle = () => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.querySelector('svg'))!;
+const progress = () =>
+  Number(circle().querySelector('circle[stroke-dasharray]')!.getAttribute('stroke-dasharray')!.split(' ')[0]) / (2 * Math.PI * 95);
 const text = () => host.textContent ?? '';
 const chip = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')].find((b) => b.textContent === label)!;
 
@@ -62,6 +63,12 @@ afterEach(async () => {
 });
 
 describe('FocusPage', () => {
+  it('names the circle by the heading above it', async () => {
+    await show('visible');
+    const id = circle().getAttribute('aria-labelledby')!;
+    expect(circle().hasAttribute('aria-label')).toBe(false);
+    expect(document.getElementById(id)?.textContent).toBe('เอานิ้วแตะวงกลมค้างไว้ อย่ายกออก');
+  });
   it('can be held at once and finishes after 3 s in total, across a lift', async () => {
     await show('visible');
     expect(progress()).toBe(0);
