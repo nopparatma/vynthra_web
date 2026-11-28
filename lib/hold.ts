@@ -1,8 +1,6 @@
-/** Time held so far, kept across lifts. Not tied to React: callers pass the clock in. */
 export interface Hold {
   press(now: number): void;
   release(now: number): void;
-  /** 0..1, never going down until reset(). */
   progress(now: number): number;
   reset(): void;
 }

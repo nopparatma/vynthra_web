@@ -1,13 +1,10 @@
 import type { RitualState } from './ritual/engine';
 import { HOUSE_SHORT } from './ritual/houses';
 
-/** The bucket the card pictures live in. It has no CORS, so the canvas reads it through a rewrite on our own host. */
 export const CARD_IMG_HOST = 'vynthra.s3.ap-southeast-2.amazonaws.com';
 
-/** What the picture says when the reading has no lead sentence. */
 export const FALLBACK_QUOTE = 'ไพ่บอกทางไว้ให้แล้ว';
 
-/** `/card-img/...` for a picture on the card bucket; null for another host, no url or a non-url. */
 export function sameOriginCardUrl(imageUrl: string | undefined): string | null {
   if (!imageUrl) return null;
   let url: URL;
@@ -19,11 +16,6 @@ export function sameOriginCardUrl(imageUrl: string | undefined): string | null {
   return url.hostname === CARD_IMG_HOST ? `/card-img${url.pathname}` : null;
 }
 
-/**
- * Breaks text into lines no wider than maxWidth by `measure`, at word boundaries when the browser can
- * find them (Intl.Segmenter), else by character. A word wider than a line is cut by character.
- * Explicit line breaks are kept; spaces at the ends of a line are dropped.
- */
 export function wrapThai(text: string, maxWidth: number, measure: (s: string) => number): string[] {
   const segmenter =
     typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
@@ -48,7 +40,6 @@ export function wrapThai(text: string, maxWidth: number, measure: (s: string) =>
         line = piece.trimStart();
         continue;
       }
-      // a single word wider than a line
       for (const ch of Array.from(piece)) {
         if (line && measure(line + ch) > maxWidth) flush();
         line += ch;
@@ -61,19 +52,16 @@ export function wrapThai(text: string, maxWidth: number, measure: (s: string) =>
 
 export interface ShareSpec {
   kind: 'overview' | 'single';
-  /** overview: three cards, the middle one first; single: one card. */
   cards: { name: string; imageUrl?: string }[];
   quote: string;
   houseLabel: string | null;
   host: string;
 }
 
-/** Whether the quote is a real lead from the reading rather than the fallback. */
 export const hasLead = (spec: ShareSpec): boolean => spec.quote !== FALLBACK_QUOTE;
 
 const faceOf = (s: RitualState, i: number) => ({ name: s.cards[i]?.name?.th ?? '', imageUrl: s.cards[i]?.imageUrl });
 
-/** The cards of the overview: the focus house (else house 1) in the middle, the next two in reveal order beside it. */
 export function overviewSpec(
   s: RitualState,
   leadOf: (i: number) => string | null,
@@ -96,24 +84,19 @@ export function singleSpec(s: RitualState, i: number, lead: string | null, host:
   return { kind: 'single', cards: [faceOf(s, i)], quote: lead ?? FALLBACK_QUOTE, houseLabel: null, host };
 }
 
-/** Vertical layout of the saved picture (1080 x 1920), in canvas px. Pure so the line budget can be tested. */
 export interface ShareLayout {
   cardY: number;
   cardW: number;
   cardH: number;
-  /** Baseline of the card name under the card (single mode only). */
   nameY: number | null;
   houseY: number | null;
   saysY: number | null;
-  /** Baseline of the first quote line. */
   quoteY: number;
-  /** How many quote lines fit above the host line (at most QUOTE_MAX_LINES). */
   maxLines: number;
 }
 
 export const QUOTE_LINE_HEIGHT = 112;
 export const QUOTE_MAX_LINES = 3;
-/** The last quote baseline may not go lower than this (the host line sits at 1850). */
 export const QUOTE_LAST_BASELINE = 1780;
 
 export function shareLayout(kind: ShareSpec['kind'], hasHouse: boolean, hasLead: boolean): ShareLayout {
@@ -141,7 +124,6 @@ export function shareLayout(kind: ShareSpec['kind'], hasHouse: boolean, hasLead:
   return { cardY, cardW, cardH, nameY, houseY, saysY, quoteY: cursor, maxLines: Math.max(1, Math.min(QUOTE_MAX_LINES, fit)) };
 }
 
-/** Wraps the quote and, when it is longer than maxLines, cuts it with "…" without passing maxWidth. */
 export function fitLines(text: string, maxWidth: number, maxLines: number, measure: (s: string) => number): string[] {
   const lines = wrapThai(text, maxWidth, measure);
   if (lines.length <= maxLines) return lines;
@@ -152,13 +134,10 @@ export function fitLines(text: string, maxWidth: number, maxLines: number, measu
   return kept;
 }
 
-// ---- canvas drawing (browser only, checked by eye: jsdom has no canvas) ----
-
 const W = 1080;
 const H = 1920;
 const IMAGE_TIMEOUT_MS = 10_000;
 
-/** Resolves null (never rejects, never hangs) when the picture cannot be loaded in time. */
 function loadImage(src: string | null): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -192,7 +171,6 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numb
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
-/** The picture of a card, or the cream face with a gold star and the card name when there is no picture. */
 function drawCard(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | null,
@@ -238,11 +216,6 @@ function drawCard(
   ctx.restore();
 }
 
-/**
- * Draws the share picture (1080 x 1920 PNG) the way the preview on the closing page is laid out.
- * A card picture that cannot be loaded (or has no url) becomes the cream face with its name, never a hang.
- * Rejects only when the canvas itself cannot be made.
- */
 export async function renderShareImage(spec: ShareSpec): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -253,10 +226,8 @@ export async function renderShareImage(spec: ShareSpec): Promise<Blob> {
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
   try {
     await document.fonts.ready;
-    // the bold face is only fetched when something uses it
     await Promise.race([document.fonts.load(`700 40px ${family}`), new Promise((r) => setTimeout(r, 3000))]);
   } catch {
-    // draw with whatever font is there
   }
 
   const [nebula, logo, ...faces] = await Promise.all([
@@ -265,7 +236,6 @@ export async function renderShareImage(spec: ShareSpec): Promise<Blob> {
     ...spec.cards.map((c) => loadImage(sameOriginCardUrl(c.imageUrl))),
   ]);
 
-  // background: nebula, a gold glow behind the cards, a darkening toward the foot
   ctx.fillStyle = '#05060a';
   ctx.fillRect(0, 0, W, H);
   if (nebula) drawCover(ctx, nebula, 0, 0, W, H);

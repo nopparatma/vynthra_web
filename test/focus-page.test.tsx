@@ -2,9 +2,6 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// With cacheComponents Next hides a route with <Activity mode="hidden"> instead of unmounting it,
-// so the focus page must start clean (progress 0, no chip chosen) each time it is shown again.
-
 const push = vi.fn();
 const beginNew = vi.fn();
 
@@ -188,7 +185,6 @@ describe('FocusPage', () => {
     await tick(5000);
     expect(progress()).toBe(0);
 
-    // and it can be used again after a finished hold
     await down();
     await tick(3100);
     expect(beginNew).toHaveBeenCalledTimes(1);

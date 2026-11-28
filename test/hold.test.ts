@@ -26,7 +26,7 @@ describe('createHold', () => {
     h.release(500);
     expect(h.progress(900)).toBe(0);
     h.press(1000);
-    h.press(2000); // already down: the count keeps its start
+    h.press(2000);
     expect(h.progress(2000)).toBeCloseTo(1 / 3);
   });
 
@@ -37,7 +37,7 @@ describe('createHold', () => {
     h.press(2000);
     h.reset();
     expect(h.progress(9000)).toBe(0);
-    h.release(9500); // not pressed after the reset
+    h.release(9500);
     expect(h.progress(9600)).toBe(0);
   });
 });

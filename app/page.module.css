@@ -29,7 +29,6 @@
   text-align: center;
 }
 
-/* the fan is taller than this slot, so the cards poke out above the frame */
 .fan {
   height: 184px;
   margin-top: -58px;
@@ -73,7 +72,6 @@
   color: #cfc8bb;
 }
 
-/* the wheel is drawn for 390px: let it use the column's side padding so it keeps its size on a phone */
 .wheel {
   margin: 0 -20px;
 }

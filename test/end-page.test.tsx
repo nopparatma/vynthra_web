@@ -232,7 +232,6 @@ describe('the picture is drawn ahead of the tap', () => {
     use(state());
     renderShareImage.mockResolvedValue(png('ready'));
     await show();
-    // dispatch without awaiting: the share must already have been called when dispatchEvent returns
     button('แชร์ให้เพื่อน').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(shareImage).toHaveBeenCalledTimes(1);
     await act(async () => {});

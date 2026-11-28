@@ -13,13 +13,6 @@ interface Render {
   promise: Promise<Blob>;
 }
 
-/**
- * The share picture, drawn ahead of the tap. `spec` is the picture on show (null: nothing to draw yet);
- * whenever it changes the picture is drawn again and only the latest result is kept. A tap uses the
- * ready picture inside the click itself (the share sheet needs the tap's user activation, which a
- * seconds-long canvas render would use up). A tap before it is ready waits for the render in flight.
- * A failed pre-render stays quiet; the message appears only when a tap still gets no picture.
- */
 export function useShareImage(spec: ShareSpec | null) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,7 +21,6 @@ export function useShareImage(spec: ShareSpec | null) {
   const alive = useRef(true);
   const key = spec ? JSON.stringify(spec) : null;
 
-  /** The render for this spec: the one already made or in flight, else a new one (also after a failure). */
   const ensure = useCallback((s: ShareSpec): Render => {
     const k = JSON.stringify(s);
     const cur = latest.current;
@@ -58,7 +50,6 @@ export function useShareImage(spec: ShareSpec | null) {
 
   useEffect(() => {
     if (spec) ensure(spec);
-    // draws again when the picture's content changes (key), not for each new object of the same content
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ensure]);
 
@@ -74,10 +65,9 @@ export function useShareImage(spec: ShareSpec | null) {
           try {
             blob = await ensure(s).promise;
           } catch {
-            blob = await ensure(s).promise; // one more try before giving up
+            blob = await ensure(s).promise;
           }
         }
-        // with a ready picture nothing above has awaited: the share sheet still has the tap's activation
         if (mode === 'save') await saveImage(blob, filename);
         else await shareImage(blob, filename);
       } catch {

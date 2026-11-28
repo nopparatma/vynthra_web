@@ -19,10 +19,8 @@ interface DataState {
 }
 
 const DataContext = createContext<DataState>({ data: null, status: 'loading', retry: () => {} });
-/** Set only by `DataGate`, once the data is in. */
 const LoadedContext = createContext<AppData | null>(null);
 
-/** Cards and positions, or null while they have not arrived. */
 export function useAppData(): AppData | null {
   return useContext(DataContext).data;
 }
@@ -35,17 +33,12 @@ export function useRetryAppData(): () => void {
   return useContext(DataContext).retry;
 }
 
-/** The loaded data for pages rendered inside `DataGate`. Throws anywhere else. */
 export function useLoadedAppData(): AppData {
   const data = useContext(LoadedContext);
   if (!data) throw new Error('useLoadedAppData must be used under DataGate');
   return data;
 }
 
-/**
- * Starts loading cards and positions as soon as it mounts and never blocks rendering:
- * pages that need the data wrap themselves in `DataGate`.
- */
 export default function DataProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<AppData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -76,7 +69,6 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   return <DataContext.Provider value={{ data, status, retry }}>{children}</DataContext.Provider>;
 }
 
-/** Shows a loading line (or the error with a retry) until the data is in, then renders its children. */
 export function DataGate({ children }: { children: React.ReactNode }) {
   const data = useAppData();
   const status = useAppDataStatus();

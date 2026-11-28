@@ -6,15 +6,12 @@ import styles from './NextHouse.module.css';
 
 interface Props {
   href: string;
-  /** Small label above the name: "เรือนถัดไป" or "เรือนสุดท้าย". */
   label: string;
   name?: string;
   about?: string;
-  /** The next house's card, when it is already face up. */
   card?: Card;
 }
 
-/** The way on from a reading: a framed link to the next house, to the spread while it turns, or to the end. */
 export default function NextHouse({ href, label, name, about, card }: Props) {
   return (
     <Link href={href} prefetch={false} className={styles.link}>

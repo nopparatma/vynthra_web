@@ -18,7 +18,6 @@ const icon = (d: string) => (
   </svg>
 );
 
-/** The picture to keep, as a 9:16 preview, with the choice of telling the house and the buttons that save or share it. */
 export default function ShareCard({ spec, showHouse, onShowHouse, busy, error, onSave, onShare }: Props) {
   const [centre, left, right] = spec.cards;
   return (

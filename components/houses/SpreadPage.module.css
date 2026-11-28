@@ -18,7 +18,6 @@
   padding: 0 0 calc(48px + env(safe-area-inset-bottom));
 }
 
-/* the boxes keep the mockup's 18px gutter, the grid and its heading 14px */
 .boxes {
   padding: 0 calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left));
 }

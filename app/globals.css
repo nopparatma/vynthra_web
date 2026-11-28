@@ -10,7 +10,6 @@
   --on-gold: #14122b;
   --violet: #8e6be8;
   --card-cream: #f3ebd8;
-  /* Flutter Alignment(-1,-0.4) -> (1,0.4): direction (2, 0.8), about 112deg */
   --gold-fill: linear-gradient(112deg, #fbefc4 0%, #e3b95c 55%, #c9963a 100%);
   --ring-fill: linear-gradient(112deg, #fbefc4 0%, #d9a84a 38%, #8e6be8 100%);
 }
@@ -27,12 +26,6 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/*
- * iOS Safari only shrinks its bottom toolbar (to the small address label on the page colour)
- * after the person scrolls, and only when the page is taller than the large viewport.
- * A page that just fits 100dvh can never scroll, so the grey toolbar stays. A little extra
- * height lets one swipe collapse it, the way long sites like Google behave.
- */
 body {
   min-height: calc(100lvh + 24px);
 }
@@ -41,7 +34,6 @@ body {
   box-sizing: border-box;
 }
 
-/* Gold foil heading: text filled with the gold gradient. */
 .foil {
   background: linear-gradient(112deg, #fbefc4 0%, #e9c873 45%, #c9963a 100%);
   -webkit-background-clip: text;

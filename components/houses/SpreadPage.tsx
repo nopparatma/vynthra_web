@@ -8,7 +8,6 @@ import { useRequireRitual } from './RitualProvider';
 import SpreadStatus from './SpreadStatus';
 import styles from './SpreadPage.module.css';
 
-/** The 12 cards turning over one by one; each can be read as soon as it is face up and its reading has come. */
 export default function SpreadPage() {
   const held = useRequireRitual();
   if (!held) return <main className={styles.page} />;

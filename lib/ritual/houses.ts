@@ -5,7 +5,6 @@ export const HOUSE_SHORT: readonly string[] = [
   'ความรัก', 'สุขภาพ', 'ความสุข', 'การงาน', 'ชื่อเสียง', 'ภาพรวม',
 ];
 
-/** The "what is on your mind" chips, each pointing at the house opened first. */
 export const TOPICS: readonly { label: string; house: number }[] = [
   { label: 'ความรัก', house: 6 },
   { label: 'การเงิน', house: 1 },
@@ -15,7 +14,6 @@ export const TOPICS: readonly { label: string; house: number }[] = [
   { label: 'ภาพรวม', house: 11 },
 ];
 
-/** The order houses are turned over: the chosen one first, then the rest in house order. */
 export function revealOrder(focus: number | null): number[] {
   const all = Array.from({ length: HOUSE_COUNT }, (_, i) => i);
   return focus === null ? all : [focus, ...all.filter((i) => i !== focus)];
@@ -36,7 +34,6 @@ export const HOUSE_ABOUT: readonly string[] = [
   'ภาพรวมของคำทำนายทั้งหมด',
 ];
 
-/** '1'..'12' -> index 0..11, anything else -> null. */
 export function parseHouseNumber(raw: string): number | null {
   if (!/^\d{1,2}$/.test(raw)) return null;
   const n = Number(raw);

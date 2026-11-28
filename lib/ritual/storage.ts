@@ -4,7 +4,6 @@ export interface KeyValueStore {
   remove(key: string): void;
 }
 
-/** Storage can be missing or throw (private mode, blocked cookies); swallow it all. */
 export function safeStore(storage: () => Storage): KeyValueStore {
   return {
     get(key) {
@@ -18,14 +17,12 @@ export function safeStore(storage: () => Storage): KeyValueStore {
       try {
         storage().setItem(key, value);
       } catch {
-        // ignore
       }
     },
     remove(key) {
       try {
         storage().removeItem(key);
       } catch {
-        // ignore
       }
     },
   };

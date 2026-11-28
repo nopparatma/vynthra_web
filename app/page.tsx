@@ -7,7 +7,6 @@ import HeroBand from '@/components/ui/HeroBand';
 import { APP_VERSION_LABEL } from '@/lib/env';
 import styles from './page.module.css';
 
-/** Static text only: the page needs no API data, so it renders at once. */
 export const instant = false;
 
 export default function Home() {

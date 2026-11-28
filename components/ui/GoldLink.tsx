@@ -3,12 +3,10 @@ import styles from './GoldButton.module.css';
 
 interface Props {
   href: string;
-  /** Adds a right arrow after the label. */
   arrow?: boolean;
   children: React.ReactNode;
 }
 
-/** A link that looks like GoldButton. */
 export default function GoldLink({ href, arrow = false, children }: Props) {
   return (
     <Link href={href} prefetch={false} className={styles.button}>

@@ -1,14 +1,3 @@
-// Resolves the version for this CI run from git tags.
-//
-//   rc/** : next patch on the major.minor line of BASE_VERSION (v1.1.3 -> 1.1.4,
-//           or x.y.0 when the line has no tag yet). The tag itself is pushed by
-//           the workflow after the build succeeds.
-//   main  : never increments. Reuses the tag of the commit that was merged, so
-//           prod ships exactly the version that was tested on rc.
-//
-// A commit that already has a tag (a re-run) reuses it on any branch.
-// Inputs: BASE_VERSION, GITHUB_SHA, GITHUB_REF_NAME, GITHUB_RUN_NUMBER.
-// Outputs (to GITHUB_OUTPUT): version, build, is_new.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
@@ -26,7 +15,6 @@ if (!/^\d+$/.test(GITHUB_RUN_NUMBER)) fail('GITHUB_RUN_NUMBER must be a number')
 const line = `${base[1]}.${base[2]}`;
 const isMain = GITHUB_REF_NAME === 'main';
 
-// Tags of this line -> commit they point to (the peeled "^{}" entry for annotated tags).
 const tags = new Map();
 for (const row of git('ls-remote', '--tags', 'origin', `refs/tags/v${line}.*`).split('\n')) {
   const [sha, ref] = row.split('\t');
@@ -36,13 +24,11 @@ for (const row of git('ls-remote', '--tags', 'origin', `refs/tags/v${line}.*`).s
   if (peeled || !tags.has(name)) tags.set(name, { sha, patch: Number(patch) });
 }
 
-// On main a merge commit carries the tested commit as its second parent.
 const candidates = [GITHUB_SHA];
 if (isMain) {
   try {
     candidates.push(git('rev-parse', '--verify', '-q', `${GITHUB_SHA}^2`));
   } catch {
-    // not a merge commit
   }
 }
 
@@ -57,7 +43,6 @@ let isNew = false;
 if (existing) {
   const [name] = existing;
   version = name.slice(1);
-  // The tag message records the build number of the rc build ("build 42").
   git('fetch', '-q', '--no-tags', 'origin', `+refs/tags/${name}:refs/tags/${name}`);
   const recorded = /build (\d+)/.exec(git('for-each-ref', '--format=%(contents)', `refs/tags/${name}`));
   if (recorded) build = Number(recorded[1]);

@@ -104,7 +104,6 @@ describe('shareLayout', () => {
   for (const kind of kinds) {
     for (const house of [false, true]) {
       for (const lead of [false, true]) {
-        // a single-card picture never carries a house name (singleSpec), so that combination cannot happen
         if (kind === 'single' && house) continue;
         it(`fits three quote lines: ${kind}, house ${house}, lead ${lead}`, () => {
           const l = shareLayout(kind, house, lead);

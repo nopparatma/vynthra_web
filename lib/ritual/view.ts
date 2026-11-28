@@ -26,7 +26,6 @@ export interface SpreadStatus {
   title: string;
   detail: string;
   progress: number;
-  /** The house turned over most recently; null before the first, or when every reading is ready. */
   latest: number | null;
   allFailed: boolean;
 }
@@ -61,7 +60,6 @@ export function spreadStatus(s: RitualState): SpreadStatus {
   return { title: 'ไพ่ของคุณพร้อมครบ 12 เรือนแล้ว', detail: '', progress: 1, latest, allFailed };
 }
 
-/** The house after i in reveal order: readable now, still turning, or none (i was the last). */
 export function nextHouse(
   s: RitualState,
   i: number,

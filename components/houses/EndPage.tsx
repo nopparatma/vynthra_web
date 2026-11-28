@@ -19,7 +19,6 @@ const noSubscribe = () => () => {};
 const currentHost = () => location.host;
 const noHost = () => '';
 
-/** The close of the reading: a blessing, the picture to keep, and the way back into any house. */
 export default function EndPage() {
   const router = useRouter();
   const held = useRequireRitual();
@@ -34,7 +33,6 @@ export default function EndPage() {
   const ritual = held?.ritual;
   const ready = held?.state.ready;
   const state = held?.state;
-  // the readings arrive (or come back from the cache after a reload) one by one: read again when any does
   const leadOf = useCallback(
     (i: number) => (ritual ? leadTextOf(ritual.reading(i)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,7 +47,6 @@ export default function EndPage() {
   const spec = state && open ? overviewSpec(state, leadOf, showHouse, host) : null;
   const { error, busy, run, reset } = useShareImage(spec);
 
-  // Next hides a route with <Activity> instead of unmounting it: coming back must start clean
   useLayoutEffect(
     () => () => {
       setShowHouse(false);

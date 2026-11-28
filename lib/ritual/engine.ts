@@ -5,22 +5,17 @@ import { revealOrder } from './houses';
 
 export type Phase = 'revealing' | 'open';
 
-/** What is kept in sessionStorage. Reading text is not part of it (it lives in the reading cache). */
 export interface RitualSnapshot {
   cards: Card[];
   positions: Position[];
-  /** The house the visitor asked about, opened first; null when they did not say. */
   focus: number | null;
-  /** House numbers in the order they are turned over. */
   order: number[];
-  /** How many houses of `order` are face up. */
   revealed: number;
   phase: Phase;
   readSet: number[];
 }
 
 export interface RitualState extends RitualSnapshot {
-  /** ready[i]: the reading of house i has arrived. */
   ready: boolean[];
   failed: boolean[];
 }
@@ -55,19 +50,12 @@ export function newSnapshot(drawn: { cards: Card[]; positions: Position[] }, foc
   };
 }
 
-/** Whether house i is face up. */
 export function isRevealed(s: Pick<RitualSnapshot, 'order' | 'revealed'>, i: number): boolean {
   return s.order.indexOf(i) < s.revealed;
 }
 
 const SNAPSHOT_KEYS = ['revealed', 'phase', 'readSet'] as const;
 
-/**
- * The 12-house ritual: the cards are known from the start, so they are turned over on a clock
- * (the first at once, then one every REVEAL_STEP_MS) without waiting for any reading. All 12
- * readings are asked for at the start; each house has its own state and a failed one can be
- * retried alone without holding up the others.
- */
 export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual {
   let state: RitualState = {
     ...snapshot,
@@ -81,13 +69,11 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
   const listeners = new Set<() => void>();
   let disposed = false;
   let started = false;
-  /** The reveal clock is going; a second start() must not restart it (that would speed it up). */
   let running = false;
   let awake = false;
 
   const isCancelled = () => disposed;
 
-  /** Awake while cards are still turning or any reading is still on its way. */
   function syncAwake() {
     if (!started || disposed) return;
     const waiting = state.ready.some((r, i) => !r && !state.failed[i]);
@@ -162,8 +148,6 @@ export function createRitual(snapshot: RitualSnapshot, deps: RitualDeps): Ritual
       if (disposed) return;
       if (!started) {
         started = true;
-        // After a reload the snapshot has no text; asking again brings it back (from the cache first).
-        // Only the first start asks: a failed house is asked again by retry(i), not by a later start().
         for (let i = 0; i < HOUSE_COUNT; i++) fetch(i);
       }
       syncAwake();

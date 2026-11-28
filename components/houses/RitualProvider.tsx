@@ -13,7 +13,6 @@ import { setWakeLock } from '@/lib/wake-lock';
 
 interface RitualContextValue {
   ritual: Ritual | null;
-  /** The stored ritual (if any) has been looked for; before that a null ritual means nothing yet. */
   restored: boolean;
   beginNew(focus: number | null): void;
   clear(): void;
@@ -43,10 +42,6 @@ function depsFor(snapshot: RitualSnapshot): RitualDeps {
 
 const noop = () => () => {};
 
-/**
- * Holds the 12-house ritual for every page under /houses. The engine lives only inside effects and
- * event handlers, so StrictMode's mount/unmount/mount never leaves a disposed engine in use.
- */
 export default function RitualProvider({ children }: { children: React.ReactNode }) {
   const data = useLoadedAppData();
   const [{ ritual, restored }, setHeld] = useState<{ ritual: Ritual | null; restored: boolean }>({
@@ -56,8 +51,6 @@ export default function RitualProvider({ children }: { children: React.ReactNode
   const engine = useRef<Ritual | null>(null);
 
   useEffect(() => {
-    // sessionStorage only exists in the browser, and the engine must be made here (not during render)
-    // so that StrictMode's second mount gets a fresh one: one state update after mount is the point.
     const snapshot = parseSnapshot(session.get(RITUAL_KEY));
     let r: Ritual | null = null;
     if (snapshot) {
@@ -68,10 +61,7 @@ export default function RitualProvider({ children }: { children: React.ReactNode
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHeld({ ritual: r, restored: true });
-    // Not started here: /houses (the start screen) always begins a new ritual, and running the old one
-    // there would spend the prediction rate limit before the new draw. Pages that show it start it.
     return () => {
-      // leaving /houses: stop the engine, keep the stored state for a later return
       engine.current?.dispose();
       engine.current = null;
       setWakeLock(false);
@@ -81,7 +71,6 @@ export default function RitualProvider({ children }: { children: React.ReactNode
   const beginNew = useCallback((focus: number | null) => {
     engine.current?.dispose();
     const snapshot = newSnapshot(drawReading(data.cards, data.positions), focus);
-    // saved now, so a reload before the first card lands still finds this draw
     session.set(RITUAL_KEY, JSON.stringify(snapshot));
     const r = createRitual(snapshot, depsFor(snapshot));
     engine.current = r;
@@ -121,10 +110,6 @@ export function useRitual(): { ritual: Ritual | null; state: RitualState | null;
   return { ritual, state, beginNew, clear };
 }
 
-/**
- * The running ritual, started (or carried on after a reload) by the page that shows it;
- * start() is idempotent. With none, sends the visitor home and returns null.
- */
 export function useRequireRitual(): { ritual: Ritual; state: RitualState } | null {
   const { ritual, restored } = useRitualContext();
   const state = useRitualState(ritual);

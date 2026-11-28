@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import styles from './HoldCircle.module.css';
 
 interface Props {
-  /** 0..1 */
   progress: number;
   held: boolean;
   onPress(): void;
@@ -14,10 +13,6 @@ interface Props {
 const R = 95;
 const CIRCUMFERENCE = 2 * Math.PI * R;
 
-/**
- * The circle to hold. One finger (or Space/Enter) at a time; onRelease fires once per press, whatever
- * ends it: pointerup, pointercancel, lostpointercapture, blur, or the page going to the background.
- */
 export default function HoldCircle({ progress, held, onPress, onRelease }: Props) {
   const active = useRef<number | 'key' | null>(null);
   const handlers = useRef({ onPress, onRelease });
@@ -44,7 +39,6 @@ export default function HoldCircle({ progress, held, onPress, onRelease }: Props
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Hidden by <Activity> mid-press: the release never arrives, so forget the press (the page resets itself)
   useLayoutEffect(
     () => () => {
       active.current = null;
@@ -68,7 +62,6 @@ export default function HoldCircle({ progress, held, onPress, onRelease }: Props
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
-          // the pointer is already gone
         }
         press(e.pointerId);
       }}

@@ -14,7 +14,6 @@ const noSubscribe = () => () => {};
 const currentHost = () => location.host;
 const noHost = () => '';
 
-/** The reading page with its "บันทึกภาพไพ่ใบนี้" button wired to the share picture (drawn once the reading is ready). */
 export default function ReadingRoute() {
   const { n } = useParams<{ n: string }>();
   const { ritual, state } = useRitual();
@@ -27,7 +26,6 @@ export default function ReadingRoute() {
       : null;
   const { run, error, reset } = useShareImage(spec);
 
-  // another house: the old message does not belong to it
   useEffect(() => {
     reset();
   }, [i, reset]);

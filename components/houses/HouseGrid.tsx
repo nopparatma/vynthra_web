@@ -10,10 +10,6 @@ import { HOUSE_SHORT } from '@/lib/ritual/houses';
 import { tileKind, TILE_LABEL, type TileKind } from '@/lib/ritual/view';
 import styles from './HouseGrid.module.css';
 
-/**
- * Cards that have already been turned face up. Module level on purpose: pages are hidden with
- * <Activity> rather than unmounted, and a card must flip once, not every time the page is shown.
- */
 const turned = new Set<string>();
 
 const LABEL_STYLE: Record<TileKind, string> = {
@@ -38,7 +34,6 @@ function Tile({ state, house, onRetry }: TileProps) {
   const key = `${card?._id}_${state.positions[house]?._id}`;
   const [flip, setFlip] = useState(false);
 
-  // Plays the flip the first time this card shows its face; hiding the page drops it so it cannot restart.
   useLayoutEffect(() => {
     if (!faceUp) return;
     if (!turned.has(key)) {
@@ -99,7 +94,6 @@ function Tile({ state, house, onRetry }: TileProps) {
   );
 }
 
-/** The 12 houses, always in house order 1-12; only the ones that can do something are links or buttons. */
 export default function HouseGrid({ state, onRetry }: { state: RitualState; onRetry(house: number): void }) {
   return (
     <ol className={styles.grid}>

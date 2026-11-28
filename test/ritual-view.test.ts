@@ -67,11 +67,10 @@ describe('tileKind', () => {
 describe('spreadStatus', () => {
   it('revealing', () => {
     const s = spreadStatus(state({ focus: 6, order: revealOrder(6), revealed: 4 }));
-    // order[4] = 3 -> house 4
     expect(s.title).toBe('กำลังเปิดเรือนที่ 4 ญาติมิตร');
     expect(s.detail).toBe('เปิดแล้ว 4 จาก 12 ใบ เหลืออีก 8 ใบ');
     expect(s.progress).toBeCloseTo(4 / 12);
-    expect(s.latest).toBe(2); // order[3]
+    expect(s.latest).toBe(2);
     expect(s.allFailed).toBe(false);
   });
 

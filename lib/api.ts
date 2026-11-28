@@ -56,7 +56,6 @@ export async function getPositions(fetchImpl: typeof fetch = fetch): Promise<Pos
   return (await request('/v1/positions', {}, fetchImpl)) as Position[];
 }
 
-/** A reading from the API. `mock` is true when the backend is in sample mode (GEMINI_MOCK). */
 export interface PostedReading {
   html: string;
   mock: boolean;

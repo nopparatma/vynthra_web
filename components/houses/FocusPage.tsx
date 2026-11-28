@@ -13,7 +13,6 @@ import HoldCircle from './HoldCircle';
 import { useRitual } from './RitualProvider';
 import TopicChips from './TopicChips';
 
-/** Before the cards: settle the mind, say what is on it, then hold the circle for HOLD_MS (in total). */
 export default function FocusPage() {
   const router = useRouter();
   const { beginNew } = useRitual();
@@ -43,7 +42,6 @@ export default function FocusPage() {
     try {
       navigator.vibrate?.(40);
     } catch {
-      // ignore
     }
     beginNew(focusRef.current);
     router.push('/houses/spread');
@@ -80,9 +78,6 @@ export default function FocusPage() {
     setFocus(house);
   }, []);
 
-  // Next (cacheComponents) hides this route with <Activity> instead of unmounting it, also after the
-  // push to the spread. Every visit must start clean, so hiding drops everything; a layout cleanup
-  // runs before the hide, so the old state never shows again.
   useLayoutEffect(
     () => () => {
       stopFrame();
@@ -96,7 +91,6 @@ export default function FocusPage() {
     [stopFrame],
   );
 
-  // the rAF loop must not outlive an unmounted page
   useEffect(() => stopFrame, [stopFrame]);
 
   const topic = TOPICS.find((t) => t.house === focus);

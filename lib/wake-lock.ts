@@ -1,9 +1,3 @@
-/**
- * Keeps the screen on while the cards are being laid and turned (Screen Wake Lock API).
- * The browser drops the lock when the tab is hidden, so it is asked for again on return.
- * Every failure is swallowed: an unsupported browser simply lets the screen sleep.
- */
-
 let wanted = false;
 let sentinel: WakeLockSentinel | null = null;
 let requesting = false;
@@ -23,11 +17,9 @@ async function acquire() {
     if (wanted) {
       sentinel = lock;
     } else {
-      // switched off while the request was pending
       await lock.release().catch(() => {});
     }
   } catch {
-    // not allowed (hidden tab, low battery, no user gesture...) or not supported
   } finally {
     requesting = false;
   }
@@ -57,6 +49,5 @@ export function setWakeLock(on: boolean): void {
       release();
     }
   } catch {
-    // ignore
   }
 }

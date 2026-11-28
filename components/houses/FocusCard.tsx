@@ -12,7 +12,6 @@ interface Props {
   onRetry(house: number): void;
 }
 
-/** The house the visitor asked about, set apart above the grid. Nothing without a focus. */
 export default function FocusCard({ state, onRetry }: Props) {
   const house = state.focus;
   const card = house === null ? undefined : state.cards[house];

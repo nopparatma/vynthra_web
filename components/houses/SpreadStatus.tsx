@@ -2,7 +2,6 @@ import type { RitualState } from '@/lib/ritual/engine';
 import { spreadStatus } from '@/lib/ritual/view';
 import styles from './SpreadStatus.module.css';
 
-/** One box for how far the ritual has got, and (while readings are still coming) a card to get to know. */
 export default function SpreadStatus({ state }: { state: RitualState }) {
   const status = spreadStatus(state);
   const story = status.latest === null ? undefined : state.cards[status.latest]?.description?.[0];

@@ -21,7 +21,6 @@ const { default: SpreadPage } = await import('../components/houses/SpreadPage');
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// the page remembers turned cards at module level, so every test draws cards with fresh ids
 let run = 0;
 let cards: Card[] = [];
 const makeCards = (): Card[] =>
@@ -81,7 +80,6 @@ afterEach(async () => {
 
 describe('tiles', () => {
   it('ready and read tiles link to the reading; down, turning and waiting tiles are neither link nor button', async () => {
-    // order 0..: 0 read, 1 ready, 2 waiting, 3 turning (revealed 3), 4.. down
     use(state({ revealed: 3, ready: flags([0, 1]), readSet: [0] }));
     await show();
     expect(tile(0).querySelector('a')?.getAttribute('href')).toBe('/houses/reading/1');
@@ -115,7 +113,6 @@ describe('tiles', () => {
       expect(li.textContent).toContain(String(i + 1));
       expect(li.textContent).toContain(HOUSE_SHORT[i]);
     });
-    // 7 turned first, then 1; 2 is the one turning now
     expect(tile(6).textContent).toContain('กำลังอ่าน');
     expect(tile(0).textContent).toContain('กำลังอ่าน');
     expect(tile(1).textContent).toContain('กำลังเปิด');
@@ -151,7 +148,7 @@ describe('focus card', () => {
     use(state({ focus: 6, order: revealOrder(6), revealed: 3, failed: flags([6]) }));
     await show();
     const buttons = [...host.querySelectorAll('button')].filter((b) => b.textContent?.includes('ลองอีกครั้ง'));
-    expect(buttons).toHaveLength(2); // the focus card and the tile
+    expect(buttons).toHaveLength(2);
     await act(async () => buttons[0].click());
     expect(retry).toHaveBeenCalledExactlyOnceWith(6);
   });

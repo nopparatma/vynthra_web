@@ -14,17 +14,12 @@ export class ReadingFailed extends Error {
 }
 
 export interface FetchReadingDeps {
-  /** A plain string is treated as a real (cacheable) reading. */
   post: (cardId: string, positionId: string) => Promise<PostedReading | string>;
   cache: KeyValueStore;
   sleep: Sleep;
   isCancelled: () => boolean;
 }
 
-/**
- * Same order as the Flutter app: a busy server (rate_limited) gets up to BUSY_RETRIES
- * waits of BUSY_DELAY_MS; any other error gets RETRY_DELAYS_MS retries; then it fails.
- */
 export async function fetchReadingWithRetry(
   cardId: string,
   positionId: string,
@@ -40,7 +35,6 @@ export async function fetchReadingWithRetry(
     try {
       const posted = await deps.post(cardId, positionId);
       const { html, mock } = typeof posted === 'string' ? { html: posted, mock: false } : posted;
-      // sample readings must not outlive the sample mode, so they are never cached
       if (!mock) deps.cache.set(key, html);
       return html;
     } catch (error) {

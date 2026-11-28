@@ -224,3 +224,4 @@ backend ส่ง HTML ก้อนเดียว เว็บใช้ element
   เคารพ `prefers-reduced-motion` ทุกแอนิเมชัน
 - `next dev` เขียน `AGENTS.md` และ `next-env.d.ts` เองบางครั้ง อย่ารวมเข้า commit โดยไม่ได้ตั้งใจ
 - ห้ามแก้ไฟล์ใน repo `flutter_vynthra` และ `vynthra_service` จาก repo นี้
+- ห้ามเขียน comment ในโค้ด ยกเว้น directive ที่เครื่องมือต้องใช้ เช่น `eslint-disable` และ `@vitest-environment`

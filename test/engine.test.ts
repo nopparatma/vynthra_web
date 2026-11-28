@@ -12,11 +12,6 @@ interface Deferred {
   reject(error: unknown): void;
 }
 
-/**
- * A fake fetchReading. In 'auto' mode every house resolves at once (unless held or failing);
- * otherwise each call waits until the test settles it. `cache` mimics fetchReadingWithRetry's
- * cache check: a hit resolves at once and is not counted as a network call.
- */
 function setup(
   snapshot: RitualSnapshot = newSnapshot({ cards, positions }, null),
   opts: { auto?: boolean; cache?: Map<number, string> } = {},
@@ -169,14 +164,14 @@ describe('revealing', () => {
     ritual.start();
     await tick(0);
     expect(network.filter((i) => i === 2)).toHaveLength(1);
-    ritual.retry(3); // not failed: nothing happens
+    ritual.retry(3);
     expect(network.filter((i) => i === 3)).toHaveLength(1);
     ritual.retry(2);
     await tick(0);
     expect(network.filter((i) => i === 2)).toHaveLength(2);
     expect(ritual.getState().failed[2]).toBe(false);
     expect(ritual.getState().ready[2]).toBe(true);
-    ritual.retry(2); // ready now: nothing happens
+    ritual.retry(2);
     expect(network.filter((i) => i === 2)).toHaveLength(2);
     ritual.dispose();
   });
@@ -247,7 +242,7 @@ describe('persistence and wake lock', () => {
     const { ritual, saves } = setup(newSnapshot({ cards, positions }, 6), { auto: false });
     ritual.start();
     await tick(2500 * 11);
-    expect(saves.map((s) => s.revealed)).toEqual([...Array.from({ length: 12 }, (_, i) => i + 1), 12]); // the last is phase -> open
+    expect(saves.map((s) => s.revealed)).toEqual([...Array.from({ length: 12 }, (_, i) => i + 1), 12]);
     expect(saves.at(-1)?.phase).toBe('open');
     expect(saves.at(-1)?.order).toEqual(revealOrder(6));
     expect(saves.at(-1)).not.toHaveProperty('ready');
@@ -263,7 +258,7 @@ describe('persistence and wake lock', () => {
     expect(awake).toEqual([true]);
     await tick(2500 * 11);
     expect(ritual.getState().phase).toBe('open');
-    expect(awake).toEqual([true]); // revealed, but readings still on their way
+    expect(awake).toEqual([true]);
     for (let i = 0; i < 11; i++) await settle(i);
     expect(awake).toEqual([true]);
     await fail(11);
@@ -275,7 +270,7 @@ describe('persistence and wake lock', () => {
     const { ritual, awake } = setup();
     ritual.start();
     await tick(0);
-    expect(awake).toEqual([true]); // still revealing
+    expect(awake).toEqual([true]);
     await tick(2500 * 11);
     expect(awake).toEqual([true, false]);
     ritual.dispose();

@@ -3,7 +3,6 @@ import styles from './SiteNav.module.css';
 
 export type SiteNavRight = { label: string } | { label: string; href: string };
 
-/** Top bar of the pages under /houses: the logo and name link home, a badge or link sits on the right. */
 export default function SiteNav({ right }: { right: SiteNavRight }) {
   return (
     <nav className={styles.nav}>

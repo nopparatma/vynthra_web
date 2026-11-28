@@ -13,7 +13,6 @@ const hasIds = (list: unknown): boolean =>
   list.length === HOUSE_COUNT &&
   list.every((x) => typeof x === 'object' && x !== null && typeof (x as { _id?: unknown })._id === 'string');
 
-/** The stored ritual, or null when it is missing or not something the engine can carry on from. */
 export function parseSnapshot(raw: string | null): RitualSnapshot | null {
   if (!raw) return null;
   let s: Partial<RitualSnapshot>;

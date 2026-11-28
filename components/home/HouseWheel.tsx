@@ -2,7 +2,6 @@ import { HOUSE_COUNT } from '@/lib/ritual/constants';
 import { HOUSE_SHORT } from '@/lib/ritual/houses';
 import styles from './HouseWheel.module.css';
 
-/** `count` points on a circle, the first at 12 o'clock, going clockwise (y grows downwards). */
 export function wheelPoints(count: number, cx: number, cy: number, r: number): { x: number; y: number }[] {
   return Array.from({ length: count }, (_, i) => {
     const angle = (2 * Math.PI * i) / count;
@@ -17,7 +16,6 @@ const CY = H / 2;
 const R_OUT = 132;
 const R_IN = 100;
 
-/** The 12 houses around the logo: numbers on the ring, short names outside it. */
 export default function HouseWheel() {
   const numbers = wheelPoints(HOUSE_COUNT, CX, CY, 116);
   const names = wheelPoints(HOUSE_COUNT, CX, CY, 164);
@@ -47,7 +45,6 @@ export default function HouseWheel() {
   );
 }
 
-/** Spokes sit halfway between two houses, so they are offset by half a step. */
 function spoke(i: number, r: number): { x: number; y: number } {
   const angle = (2 * Math.PI * (i + 0.5)) / HOUSE_COUNT;
   return { x: CX + r * Math.sin(angle), y: CY - r * Math.cos(angle) };

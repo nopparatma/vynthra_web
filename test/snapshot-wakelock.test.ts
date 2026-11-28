@@ -75,7 +75,7 @@ describe('setWakeLock', () => {
     const { request, sentinels } = fakeLock();
     setWakeLock(true);
     await vi.waitFor(() => expect(sentinels).toHaveLength(1));
-    sentinels[0].released = true; // the browser drops it when hidden
+    sentinels[0].released = true;
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
     setWakeLock(false);

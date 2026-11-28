@@ -104,7 +104,6 @@
   display: block;
 }
 
-/* the page draws its own head, so the backend's block of the same is hidden */
 .body :global(.header) {
   display: none;
 }

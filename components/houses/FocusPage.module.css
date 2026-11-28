@@ -58,7 +58,6 @@
   color: var(--text);
 }
 
-/* reserves its line so choosing a chip does not move what is below */
 .first {
   min-height: 1.7em;
   margin: 14px 0 0;

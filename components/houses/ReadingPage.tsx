@@ -20,13 +20,10 @@ import { useRequireRitual } from './RitualProvider';
 const MEANING = 'ความหมายของไพ่';
 
 interface Props {
-  /** Makes the "บันทึกภาพไพ่ใบนี้" button appear. */
   onSaveImage?: (house: number) => void;
-  /** Shown under that button when the image could not be made. */
   saveError?: string | null;
 }
 
-/** The reading of one house as an article: the head, what the card says, the card's own meaning, then the way on. */
 export default function ReadingPage({ onSaveImage, saveError }: Props) {
   const router = useRouter();
   const { n } = useParams<{ n: string }>();
@@ -38,14 +35,12 @@ export default function ReadingPage({ onSaveImage, saveError }: Props) {
     if (!valid) router.replace('/houses/spread');
   }, [valid, router]);
 
-  // a new house starts at the top
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [i]);
 
   const ritual = held?.ritual;
   const shown = valid && held !== null && i !== null;
-  // read after the state arrives: after a reload the text is null until the cache lookup resolves
   const text = shown && ritual ? ritual.reading(i) : null;
   const parts = useMemo(() => {
     if (text === null) return null;
