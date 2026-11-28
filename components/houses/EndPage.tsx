@@ -23,7 +23,6 @@ const noHost = () => '';
 export default function EndPage() {
   const router = useRouter();
   const held = useRequireRitual();
-  const { error, busy, run, reset } = useShareImage();
   const [showHouse, setShowHouse] = useState(false);
   const host = useSyncExternalStore(noSubscribe, currentHost, noHost);
 
@@ -31,15 +30,6 @@ export default function EndPage() {
   useEffect(() => {
     if (held && !open) router.replace('/houses/spread');
   }, [held, open, router]);
-
-  // Next hides a route with <Activity> instead of unmounting it: coming back must start clean
-  useLayoutEffect(
-    () => () => {
-      setShowHouse(false);
-      reset();
-    },
-    [reset],
-  );
 
   const ritual = held?.ritual;
   const ready = held?.state.ready;
@@ -56,9 +46,20 @@ export default function EndPage() {
     [ritual, ready],
   );
 
+  const spec = state && open ? overviewSpec(state, leadOf, showHouse, host) : null;
+  const { error, busy, run, reset } = useShareImage(spec);
+
+  // Next hides a route with <Activity> instead of unmounting it: coming back must start clean
+  useLayoutEffect(
+    () => () => {
+      setShowHouse(false);
+      reset();
+    },
+    [reset],
+  );
+
   if (!state || !open) return <main className={styles.page} />;
 
-  const spec = overviewSpec(state, leadOf, showHouse, host);
   const make = () => overviewSpec(state, leadOf, showHouse, location.host);
 
   return (
@@ -82,13 +83,13 @@ export default function EndPage() {
         <section className={styles.keep}>
           <h2 className={`foil ${styles.heading}`}>เก็บไพ่ของคุณไว้</h2>
           <ShareCard
-            spec={spec}
+            spec={spec ?? make()}
             showHouse={showHouse}
             onShowHouse={setShowHouse}
             busy={busy}
             error={error}
-            onSave={() => void run('save', make(), 'vynthra-12-houses.png')}
-            onShare={() => void run('share', make(), 'vynthra-12-houses.png')}
+            onSave={() => void run('save', 'vynthra-12-houses.png', make())}
+            onShare={() => void run('share', 'vynthra-12-houses.png', make())}
           />
         </section>
 
@@ -101,7 +102,7 @@ export default function EndPage() {
                   <span className={styles.num}>{i + 1}</span>
                   <span className={styles.rowText}>
                     <span className={styles.rowName}>{name}</span>
-                    <span className={styles.rowCard}>ไพ่{state.cards[i]?.name?.th}</span>
+                    {state.cards[i]?.name?.th && <span className={styles.rowCard}>ไพ่{state.cards[i].name?.th}</span>}
                   </span>
                   <svg className={styles.chevron} width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

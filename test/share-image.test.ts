@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RitualState } from '../lib/ritual/engine';
 import { revealOrder } from '../lib/ritual/houses';
-import { FALLBACK_QUOTE, overviewSpec, sameOriginCardUrl, singleSpec, wrapThai } from '../lib/share-image';
+import { FALLBACK_QUOTE, fitLines, overviewSpec, QUOTE_LAST_BASELINE, QUOTE_LINE_HEIGHT, sameOriginCardUrl, shareLayout, singleSpec, wrapThai } from '../lib/share-image';
 
 describe('sameOriginCardUrl', () => {
   it('maps the card bucket to the same-origin path', () => {
@@ -96,5 +96,50 @@ describe('singleSpec', () => {
   });
   it('falls back without a lead', () => {
     expect(singleSpec(state(null), 2, null, 'h').quote).toBe(FALLBACK_QUOTE);
+  });
+});
+
+describe('shareLayout', () => {
+  const kinds = ['single', 'overview'] as const;
+  for (const kind of kinds) {
+    for (const house of [false, true]) {
+      for (const lead of [false, true]) {
+        // a single-card picture never carries a house name (singleSpec), so that combination cannot happen
+        if (kind === 'single' && house) continue;
+        it(`fits three quote lines: ${kind}, house ${house}, lead ${lead}`, () => {
+          const l = shareLayout(kind, house, lead);
+          expect(l.maxLines).toBe(3);
+          expect(l.quoteY + 2 * QUOTE_LINE_HEIGHT).toBeLessThanOrEqual(QUOTE_LAST_BASELINE);
+          expect(l.houseY !== null).toBe(house);
+          expect(l.saysY !== null).toBe(lead);
+        });
+      }
+    }
+  }
+  it('stacks the pieces top to bottom', () => {
+    const l = shareLayout('overview', true, true);
+    expect(l.houseY!).toBeGreaterThan(l.cardY + l.cardH / 2);
+    expect(l.saysY!).toBeGreaterThan(l.houseY!);
+    expect(l.quoteY).toBeGreaterThan(l.saysY!);
+  });
+});
+
+describe('fitLines', () => {
+  const measure = (s: string) => [...s].length * 10;
+  it('keeps a quote that fits as it is', () => {
+    expect(fitLines('สั้น ๆ', 300, 3, measure)).toEqual(['สั้น ๆ']);
+  });
+  it('cuts a long quote at maxLines and the dots stay inside the width', () => {
+    const long = 'ก'.repeat(200);
+    const lines = fitLines(long, 100, 3, measure);
+    expect(lines).toHaveLength(3);
+    expect(lines[2].endsWith('…')).toBe(true);
+    for (const l of lines) expect(measure(l)).toBeLessThanOrEqual(100);
+  });
+  it('keeps the dots inside the width when the last line is exactly full', () => {
+    const lines = fitLines('กขคงจฉชซฌญ'.repeat(3), 100, 2, measure);
+    expect(lines).toHaveLength(2);
+    expect(measure(lines[1])).toBeLessThanOrEqual(100);
+    expect(lines[1].endsWith('…')).toBe(true);
   });
 });

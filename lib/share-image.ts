@@ -96,6 +96,62 @@ export function singleSpec(s: RitualState, i: number, lead: string | null, host:
   return { kind: 'single', cards: [faceOf(s, i)], quote: lead ?? FALLBACK_QUOTE, houseLabel: null, host };
 }
 
+/** Vertical layout of the saved picture (1080 x 1920), in canvas px. Pure so the line budget can be tested. */
+export interface ShareLayout {
+  cardY: number;
+  cardW: number;
+  cardH: number;
+  /** Baseline of the card name under the card (single mode only). */
+  nameY: number | null;
+  houseY: number | null;
+  saysY: number | null;
+  /** Baseline of the first quote line. */
+  quoteY: number;
+  /** How many quote lines fit above the host line (at most QUOTE_MAX_LINES). */
+  maxLines: number;
+}
+
+export const QUOTE_LINE_HEIGHT = 112;
+export const QUOTE_MAX_LINES = 3;
+/** The last quote baseline may not go lower than this (the host line sits at 1850). */
+export const QUOTE_LAST_BASELINE = 1780;
+
+export function shareLayout(kind: ShareSpec['kind'], hasHouse: boolean, hasLead: boolean): ShareLayout {
+  const overview = kind === 'overview';
+  const cardY = overview ? 880 : 920;
+  const cardW = overview ? 330 : 353;
+  const cardH = overview ? 600 : 640;
+  let cursor = cardY + cardH / 2 + (overview ? 110 : 85);
+  let nameY: number | null = null;
+  if (!overview) {
+    nameY = cursor;
+    cursor += 90;
+  }
+  let houseY: number | null = null;
+  if (hasHouse) {
+    houseY = cursor;
+    cursor += 100;
+  }
+  let saysY: number | null = null;
+  if (hasLead) {
+    saysY = cursor;
+    cursor += 100;
+  }
+  const fit = Math.floor((QUOTE_LAST_BASELINE - cursor) / QUOTE_LINE_HEIGHT) + 1;
+  return { cardY, cardW, cardH, nameY, houseY, saysY, quoteY: cursor, maxLines: Math.max(1, Math.min(QUOTE_MAX_LINES, fit)) };
+}
+
+/** Wraps the quote and, when it is longer than maxLines, cuts it with "…" without passing maxWidth. */
+export function fitLines(text: string, maxWidth: number, maxLines: number, measure: (s: string) => number): string[] {
+  const lines = wrapThai(text, maxWidth, measure);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  const last = Array.from(kept[maxLines - 1]);
+  while (last.length > 0 && measure(`${last.join('')}…`) > maxWidth) last.pop();
+  kept[maxLines - 1] = `${last.join('').trimEnd()}…`;
+  return kept;
+}
+
 // ---- canvas drawing (browser only, checked by eye: jsdom has no canvas) ----
 
 const W = 1080;
@@ -240,9 +296,9 @@ export async function renderShareImage(spec: ShareSpec): Promise<Blob> {
   ctx.fillStyle = foil;
   ctx.fillText(title, W / 2, 500);
 
-  let cursor: number;
+  const lay = shareLayout(spec.kind, spec.houseLabel !== null, hasLead(spec));
+  const name0 = spec.cards[0].name;
   if (spec.kind === 'overview') {
-    const centreY = 880;
     const sides: [number, number][] = [
       [1, -1],
       [2, 1],
@@ -250,66 +306,46 @@ export async function renderShareImage(spec: ShareSpec): Promise<Blob> {
     for (const [n, dir] of sides) {
       if (!spec.cards[n]) continue;
       ctx.save();
-      ctx.translate(W / 2 + dir * 235, centreY + 40);
+      ctx.translate(W / 2 + dir * 235, lay.cardY + 40);
       ctx.rotate((dir * 12 * Math.PI) / 180);
       ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
       ctx.shadowBlur = 40;
       drawCard(ctx, faces[n], spec.cards[n].name, 290, 527, family);
       ctx.restore();
     }
-    ctx.save();
-    ctx.translate(W / 2, centreY);
-    ctx.shadowColor = 'rgba(233, 209, 139, 0.6)';
-    ctx.shadowBlur = 70;
-    drawCard(ctx, faces[0], spec.cards[0].name, 330, 600, family);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#f1d98f';
-    roundRect(ctx, -165, -300, 330, 600, 23);
-    ctx.shadowBlur = 0;
-    ctx.stroke();
-    ctx.restore();
-    cursor = centreY + 300 + 110;
-  } else {
-    ctx.save();
-    ctx.translate(W / 2, 930);
-    ctx.shadowColor = 'rgba(233, 209, 139, 0.6)';
-    ctx.shadowBlur = 70;
-    drawCard(ctx, faces[0], spec.cards[0].name, 400, 726, family);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#f1d98f';
-    roundRect(ctx, -200, -363, 400, 726, 28);
-    ctx.shadowBlur = 0;
-    ctx.stroke();
-    ctx.restore();
-    cursor = 930 + 363 + 90;
+  }
+  ctx.save();
+  ctx.translate(W / 2, lay.cardY);
+  ctx.shadowColor = 'rgba(233, 209, 139, 0.6)';
+  ctx.shadowBlur = 70;
+  drawCard(ctx, faces[0], name0, lay.cardW, lay.cardH, family);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#f1d98f';
+  roundRect(ctx, -lay.cardW / 2, -lay.cardH / 2, lay.cardW, lay.cardH, 24);
+  ctx.shadowBlur = 0;
+  ctx.stroke();
+  ctx.restore();
+
+  if (lay.nameY !== null && name0) {
     ctx.font = `700 64px ${family}`;
     ctx.fillStyle = '#f4f1ea';
-    ctx.fillText(`ไพ่${spec.cards[0].name}`, W / 2, cursor);
-    cursor += 90;
+    ctx.fillText(`ไพ่${name0}`, W / 2, lay.nameY);
   }
-
-  if (spec.houseLabel) {
+  if (spec.houseLabel && lay.houseY !== null) {
     ctx.font = `700 66px ${family}`;
     ctx.fillStyle = '#f1d98f';
-    ctx.fillText(spec.houseLabel, W / 2, cursor);
-    cursor += 100;
+    ctx.fillText(spec.houseLabel, W / 2, lay.houseY);
   }
-  if (hasLead(spec)) {
+  if (lay.saysY !== null) {
     ctx.font = `400 61px ${family}`;
     ctx.fillStyle = '#f1d98f';
-    ctx.fillText('ไพ่บอกว่า', W / 2, cursor);
-    cursor += 100;
+    ctx.fillText('ไพ่บอกว่า', W / 2, lay.saysY);
   }
 
   ctx.font = `700 80px ${family}`;
   ctx.fillStyle = '#fbefc4';
-  const maxLines = Math.max(1, Math.min(3, Math.floor((1790 - cursor) / 112)));
-  let lines = wrapThai(spec.quote, 880, (s) => ctx.measureText(s).width);
-  if (lines.length > maxLines) {
-    lines = lines.slice(0, maxLines);
-    lines[maxLines - 1] = `${lines[maxLines - 1]}…`;
-  }
-  lines.forEach((l, n) => ctx.fillText(l, W / 2, cursor + n * 112));
+  const lines = fitLines(spec.quote, 880, lay.maxLines, (t) => ctx.measureText(t).width);
+  lines.forEach((l, n) => ctx.fillText(l, W / 2, lay.quoteY + n * QUOTE_LINE_HEIGHT));
 
   ctx.font = `400 56px ${family}`;
   ctx.fillStyle = '#cfc8bb';

@@ -186,15 +186,94 @@ describe('saving and sharing', () => {
     await click(button('แชร์ให้เพื่อน'));
     expect(shareImage).toHaveBeenCalledTimes(1);
   });
-  it('says so when the image cannot be made, and clears it on the next try', async () => {
+  it('stays quiet when the pre-render fails, and says so only when a tap still gets no picture', async () => {
+    use(state());
+    renderShareImage.mockRejectedValue(new Error('canvas'));
+    await show();
+    expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
+    await click(button('บันทึกภาพ'));
+    expect(text()).toContain('สร้างภาพไม่สำเร็จ ลองอีกครั้ง');
+    expect(saveImage).not.toHaveBeenCalled();
+    renderShareImage.mockResolvedValue(new Blob(['x'], { type: 'image/png' }));
+    await click(button('บันทึกภาพ'));
+    expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
+    expect(saveImage).toHaveBeenCalledTimes(1);
+  });
+  it('retries once on a tap after a failed pre-render and then saves', async () => {
     use(state());
     renderShareImage.mockRejectedValueOnce(new Error('canvas'));
     await show();
     await click(button('บันทึกภาพ'));
-    expect(text()).toContain('สร้างภาพไม่สำเร็จ ลองอีกครั้ง');
-    expect(saveImage).not.toHaveBeenCalled();
-    await click(button('บันทึกภาพ'));
-    expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
+    expect(renderShareImage).toHaveBeenCalledTimes(2);
     expect(saveImage).toHaveBeenCalledTimes(1);
+    expect(text()).not.toContain('สร้างภาพไม่สำเร็จ');
+  });
+});
+
+describe('the picture is drawn ahead of the tap', () => {
+  const deferred = () => {
+    let resolve!: (b: Blob) => void;
+    const promise = new Promise<Blob>((r) => (resolve = r));
+    return { promise, resolve };
+  };
+  const png = (tag: string) => new Blob([tag], { type: 'image/png' });
+
+  it('draws when shown and the tap shares that blob without drawing again', async () => {
+    use(state());
+    const ready = png('ready');
+    renderShareImage.mockResolvedValue(ready);
+    await show();
+    expect(renderShareImage).toHaveBeenCalledTimes(1);
+    await click(button('แชร์ให้เพื่อน'));
+    expect(renderShareImage).toHaveBeenCalledTimes(1);
+    expect(shareImage.mock.calls[0][0]).toBe(ready);
+  });
+  it('hands the blob over inside the click, before anything is awaited', async () => {
+    use(state());
+    renderShareImage.mockResolvedValue(png('ready'));
+    await show();
+    // dispatch without awaiting: the share must already have been called when dispatchEvent returns
+    button('แชร์ให้เพื่อน').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(shareImage).toHaveBeenCalledTimes(1);
+    await act(async () => {});
+  });
+  it('draws again with the new spec when the choice changes and drops the stale result', async () => {
+    use(state());
+    const first = deferred();
+    const second = deferred();
+    renderShareImage.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await show();
+    await click(button('บอกชื่อเรือน'));
+    expect(renderShareImage).toHaveBeenCalledTimes(2);
+    expect(renderShareImage.mock.calls[0][0].houseLabel).toBeNull();
+    expect(renderShareImage.mock.calls[1][0].houseLabel).toBe('เรือนความรัก');
+    const fresh = png('fresh');
+    await act(async () => second.resolve(fresh));
+    await act(async () => first.resolve(png('stale')));
+    await click(button('บันทึกภาพ'));
+    expect(saveImage.mock.calls[0][0]).toBe(fresh);
+    expect(renderShareImage).toHaveBeenCalledTimes(2);
+  });
+  it('waits for the render in flight when tapped early, without starting another', async () => {
+    use(state());
+    const d = deferred();
+    renderShareImage.mockReturnValueOnce(d.promise);
+    await show();
+    await click(button('บันทึกภาพ'));
+    expect(saveImage).not.toHaveBeenCalled();
+    expect(renderShareImage).toHaveBeenCalledTimes(1);
+    const blob = png('late');
+    await act(async () => d.resolve(blob));
+    expect(saveImage.mock.calls[0][0]).toBe(blob);
+    expect(renderShareImage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a card without a name', () => {
+  it('does not print "undefined" in the contents', async () => {
+    use(state({ cards: cards.map((c, i) => (i === 3 ? { _id: c._id } : c)) }));
+    await show();
+    expect(text()).not.toContain('undefined');
+    expect(host.querySelector('a[href="/houses/reading/4"]')?.textContent).not.toContain('ไพ่');
   });
 });

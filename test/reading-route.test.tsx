@@ -76,3 +76,20 @@ it('shows the error under the button when the picture fails', async () => {
   await press();
   expect(host.textContent).toContain('สร้างภาพไม่สำเร็จ ลองอีกครั้ง');
 });
+
+it('draws the picture once the reading is ready and saves that one on the tap', async () => {
+  const blob = new Blob(['x']);
+  renderShareImage.mockResolvedValue(blob);
+  await act(async () => root.render(<ReadingRoute />));
+  expect(renderShareImage).toHaveBeenCalledTimes(1);
+  const b = [...host.querySelectorAll('button')].find((x) => x.textContent?.includes('บันทึกภาพไพ่ใบนี้'))!;
+  await act(async () => b.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  expect(renderShareImage).toHaveBeenCalledTimes(1);
+  expect(saveImage.mock.calls[0][0]).toBe(blob);
+});
+
+it('does not draw ahead while the reading is not ready', async () => {
+  current.state = { ...current.state, ready: Array<boolean>(12).fill(false) };
+  await act(async () => root.render(<ReadingRoute />));
+  expect(renderShareImage).not.toHaveBeenCalled();
+});

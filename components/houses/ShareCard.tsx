@@ -42,7 +42,7 @@ export default function ShareCard({ spec, showHouse, onShowHouse, busy, error, o
             <CardFace card={{ _id: 'c', name: { th: centre.name }, imageUrl: centre.imageUrl }} radius={6} starSize={18} />
           </div>
         </div>
-        {spec.kind === 'single' && <p className={styles.cardName}>ไพ่{centre.name}</p>}
+        {spec.kind === 'single' && centre.name && <p className={styles.cardName}>ไพ่{centre.name}</p>}
         {spec.houseLabel && <p className={styles.house}>{spec.houseLabel}</p>}
         {hasLead(spec) && <p className={styles.says}>ไพ่บอกว่า</p>}
         <p className={styles.quote}>{spec.quote}</p>
