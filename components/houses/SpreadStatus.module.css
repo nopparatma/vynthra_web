@@ -1,0 +1,82 @@
+.box {
+  margin: 18px 0 0;
+  padding: 18px 20px;
+  border: 1px solid rgba(233, 209, 139, 0.4);
+  border-radius: 18px;
+  background: rgba(44, 31, 78, 0.45);
+}
+
+.title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #fbefc4;
+}
+
+.detail {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.track {
+  height: 6px;
+  margin: 12px 0 0;
+  border-radius: 3px;
+  background: rgba(233, 209, 139, 0.18);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c9963a, #fbefc4);
+  transition: width 0.4s ease;
+}
+
+.stay {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.story {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(233, 209, 139, 0.25);
+}
+
+.storyLead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--gold);
+}
+
+.storyTitle {
+  margin: 6px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.storyBody {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-soft);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}

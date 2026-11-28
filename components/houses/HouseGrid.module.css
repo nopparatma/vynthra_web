@@ -1,0 +1,149 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 34px 10px;
+  margin: 0;
+  padding: 18px 0 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a.tile,
+button.tile {
+  cursor: pointer;
+}
+
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 11 / 20;
+  border-radius: 9px;
+}
+
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+}
+
+.down {
+  opacity: 0.72;
+}
+
+.turning {
+  box-shadow:
+    0 0 0 2px #fbefc4,
+    0 0 18px rgba(251, 239, 196, 0.55);
+}
+
+.faceUp {
+  box-shadow: 0 0 0 1px rgba(241, 217, 143, 0.7);
+}
+
+.face[data-flip] {
+  animation: flip 0.55s ease-out both;
+}
+
+@keyframes flip {
+  from {
+    transform: perspective(500px) rotateY(90deg);
+  }
+
+  to {
+    transform: perspective(500px) rotateY(0deg);
+  }
+}
+
+.badge {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border: 1px solid rgba(241, 217, 143, 0.8);
+  border-radius: 50%;
+  background: #120f24;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.name {
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.labelReady {
+  background: rgba(233, 209, 139, 0.26);
+  color: #fbefc4;
+}
+
+.labelFocus {
+  background: #f1d98f;
+  color: #14122b;
+}
+
+.labelBusy {
+  color: #fbefc4;
+}
+
+.labelDone {
+  color: #cfc8bb;
+}
+
+.labelRetry {
+  border: 1px solid rgba(233, 209, 139, 0.6);
+  background: transparent;
+  color: #fbefc4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face[data-flip] {
+    animation: none;
+  }
+}
