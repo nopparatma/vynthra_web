@@ -1,0 +1,9 @@
+.box {
+  position: relative;
+  border: 1px solid rgba(233, 209, 139, 0.55);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(44, 31, 78, 0.55), rgba(12, 10, 24, 0.9));
+  box-shadow:
+    inset 0 0 0 5px #05060a,
+    inset 0 0 0 6px rgba(233, 209, 139, 0.22);
+}

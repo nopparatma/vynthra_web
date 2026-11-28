@@ -1,8 +1,9 @@
 :root {
   --ink: #05060a;
   --text: #f4f1ea;
-  --text-soft: #e4dfd4;
-  --text-muted: #d4cfc4;
+  --text-soft: #ece7dc;
+  --text-muted: #d9d3c7;
+  --text-faint: #cfc8bb;
   --gold: #e9d18b;
   --gold-deep: #c9963a;
   --gold-pale: #fbefc4;
@@ -38,4 +39,13 @@ body {
 
 * {
   box-sizing: border-box;
+}
+
+/* Gold foil heading: text filled with the gold gradient. */
+.foil {
+  background: linear-gradient(112deg, #fbefc4 0%, #e9c873 45%, #c9963a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }

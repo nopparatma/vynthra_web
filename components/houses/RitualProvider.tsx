@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useAppData } from '@/components/data/DataProvider';
+import { useLoadedAppData } from '@/components/data/DataProvider';
 import { postStandardPrediction } from '@/lib/api';
 import { drawReading } from '@/lib/ritual/draw';
 import { createRitual, newSnapshot, type Ritual, type RitualDeps, type RitualSnapshot, type RitualState } from '@/lib/ritual/engine';
@@ -48,7 +48,7 @@ const noop = () => () => {};
  * event handlers, so StrictMode's mount/unmount/mount never leaves a disposed engine in use.
  */
 export default function RitualProvider({ children }: { children: React.ReactNode }) {
-  const data = useAppData();
+  const data = useLoadedAppData();
   const [{ ritual, restored }, setHeld] = useState<{ ritual: Ritual | null; restored: boolean }>({
     ritual: null,
     restored: false,

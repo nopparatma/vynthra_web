@@ -1,33 +1,50 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getCards, getPositions } from '@/lib/api';
-import { APP_VERSION_LABEL } from '@/lib/env';
-import { safeStore } from '@/lib/ritual/storage';
 import type { Card, Position } from '@/lib/types';
-import Splash from './Splash';
+import styles from './DataGate.module.css';
 
 export interface AppData {
   cards: Card[];
   positions: Position[];
 }
 
-// Local until the splash is removed with the new home page.
-const SPLASH_MIN_MS = 1500;
-const SPLASH_SEEN_KEY = 'vynthra.splashSeen';
+type Status = 'loading' | 'ready' | 'error';
 
-const DataContext = createContext<AppData | null>(null);
+interface DataState {
+  data: AppData | null;
+  status: Status;
+  retry: () => void;
+}
 
-/** Cards and positions, loaded once per session. Only callable under `DataProvider`. */
-export function useAppData(): AppData {
-  const data = useContext(DataContext);
-  if (!data) throw new Error('useAppData must be used under DataProvider');
+const DataContext = createContext<DataState>({ data: null, status: 'loading', retry: () => {} });
+/** Set only by `DataGate`, once the data is in. */
+const LoadedContext = createContext<AppData | null>(null);
+
+/** Cards and positions, or null while they have not arrived. */
+export function useAppData(): AppData | null {
+  return useContext(DataContext).data;
+}
+
+export function useAppDataStatus(): Status {
+  return useContext(DataContext).status;
+}
+
+export function useRetryAppData(): () => void {
+  return useContext(DataContext).retry;
+}
+
+/** The loaded data for pages rendered inside `DataGate`. Throws anywhere else. */
+export function useLoadedAppData(): AppData {
+  const data = useContext(LoadedContext);
+  if (!data) throw new Error('useLoadedAppData must be used under DataGate');
   return data;
 }
 
 /**
- * Central data gate: shows the Splash until cards and positions are loaded
- * (and for at least SPLASH_MIN_MS the first time in a session), then renders children.
+ * Starts loading cards and positions as soon as it mounts and never blocks rendering:
+ * pages that need the data wrap themselves in `DataGate`.
  */
 export default function DataProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<AppData | null>(null);
@@ -37,35 +54,51 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (data) return;
     let cancelled = false;
-    const store = safeStore(() => sessionStorage);
-    const minMs = store.get(SPLASH_SEEN_KEY) ? 0 : SPLASH_MIN_MS;
-    const started = Date.now();
-
     (async () => {
       try {
         const [cards, positions] = await Promise.all([getCards(), getPositions()]);
-        const wait = minMs - (Date.now() - started);
-        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-        if (cancelled) return;
-        store.set(SPLASH_SEEN_KEY, '1');
-        setData({ cards, positions });
+        if (!cancelled) setData({ cards, positions });
       } catch {
         if (!cancelled) setFailed(true);
       }
     })();
-
     return () => {
       cancelled = true;
     };
   }, [attempt, data]);
 
-  const retry = () => {
+  const retry = useCallback(() => {
     setFailed(false);
     setAttempt((n) => n + 1);
-  };
+  }, []);
 
-  if (!data) {
-    return <Splash status={failed ? 'error' : 'loading'} versionLabel={APP_VERSION_LABEL} onRetry={retry} />;
-  }
-  return <DataContext.Provider value={data}>{children}</DataContext.Provider>;
+  const status: Status = data ? 'ready' : failed ? 'error' : 'loading';
+  return <DataContext.Provider value={{ data, status, retry }}>{children}</DataContext.Provider>;
+}
+
+/** Shows a loading line (or the error with a retry) until the data is in, then renders its children. */
+export function DataGate({ children }: { children: React.ReactNode }) {
+  const data = useAppData();
+  const status = useAppDataStatus();
+  const retry = useRetryAppData();
+
+  if (data) return <LoadedContext.Provider value={data}>{children}</LoadedContext.Provider>;
+  return (
+    <div className={styles.gate}>
+      {status === 'error' ? (
+        <div role="alert" className={styles.error}>
+          <p className={styles.title}>เชื่อมต่อไม่สำเร็จ</p>
+          <p className={styles.body}>ตรวจสอบอินเทอร์เน็ต แล้วลองอีกครั้ง</p>
+          <button type="button" className={styles.retry} onClick={retry}>
+            ลองอีกครั้ง
+          </button>
+        </div>
+      ) : (
+        <div role="status" className={styles.loading}>
+          <span className={styles.spinner} aria-hidden="true" />
+          <p className={styles.body}>กำลังโหลดข้อมูล...</p>
+        </div>
+      )}
+    </div>
+  );
 }

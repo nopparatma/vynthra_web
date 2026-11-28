@@ -25,7 +25,7 @@ Spec: `docs/superpowers/specs/2026-11-15-vynthra-web-design.md`
 
 - `app/`: หน้าและเส้นทาง (`/`, `/houses`, `/houses/spread`, `/houses/reading`, `/houses/end`)
 - `components/`: `ui/` (กระจก ปุ่ม พื้นหลัง), `cards/` (ไพ่ ฮาโล แผ่นวางนิ้ว),
-  `houses/` (พิธีและหน้าต่าง ๆ), `data/` (โหลดข้อมูลและ Splash)
+  `houses/` (พิธีและหน้าต่าง ๆ), `data/` (โหลดข้อมูลและ DataGate)
 - `lib/ritual/`: ตรรกะพิธีที่ไม่ผูกกับ UI (สุ่มไพ่ ลำดับเปิด ลองใหม่ หยุดชั่วคราว)
   ทดสอบด้วยนาฬิกาปลอมใน `test/`
 - `lib/api.ts`: เรียก backend, `lib/sanitize.ts`: กรอง HTML ของคำทำนาย (DOMPurify)
@@ -47,7 +47,7 @@ Spec: `docs/superpowers/specs/2026-11-15-vynthra-web-design.md`
 | dev | https://vynthra-service-dev.vercel.app | https://vynthra-web-dev.vercel.app |
 | prod | https://vynthra-service.vercel.app | https://vynthra-web.vercel.app |
 
-เลขเวอร์ชันแสดงที่ Splash และหน้าแรกเป็น `Version 1.2.3 (dev)` prod ไม่แสดง `(prod)`
+เลขเวอร์ชันแสดงที่หน้าแรกเป็น `Version 1.2.3 (dev)` prod ไม่แสดง `(prod)`
 
 ## เวอร์ชัน
 
@@ -115,7 +115,7 @@ Spec: `docs/superpowers/specs/2026-11-15-vynthra-web-design.md`
   `MIN_REVEAL_STEP_MS = 1800`, `RETRY_DELAYS_MS = [4000, 8000]`, `BUSY_DELAY_MS = 15000`,
   `BUSY_RETRIES = 5`, `SPLASH_MIN_MS = 1500`) มาจาก Flutter อย่าปรับโดยไม่ตกลงกัน
 - **การเก็บข้อมูลในเบราว์เซอร์**: คำทำนาย `localStorage` key `${cardId}_${positionId}`,
-  สถานะพิธี `sessionStorage` key `vynthra.houses`, Splash ที่เล่นแล้ว
+  สถานะพิธี `sessionStorage` key `vynthra.houses`
   `sessionStorage` key `vynthra.splashSeen` เคารพ `prefers-reduced-motion` ทุกแอนิเมชัน
 - `next dev` เขียน `AGENTS.md` และ `next-env.d.ts` เองบางครั้ง อย่ารวมเข้า commit โดยไม่ได้ตั้งใจ
 - ห้ามแก้ไฟล์ใน repo `flutter_vynthra` และ `vynthra_service` จาก repo นี้

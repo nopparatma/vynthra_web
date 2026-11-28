@@ -15,7 +15,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   postStandardPrediction: (c: string, p: string) => post(c, p),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, back: vi.fn(), push: vi.fn() }) }));
-vi.mock('@/components/data/DataProvider', () => ({ useAppData: () => ({ cards, positions }) }));
+vi.mock('@/components/data/DataProvider', () => ({ useLoadedAppData: () => ({ cards, positions }) }));
 
 const { default: RitualProvider, useRitual, useRequireRitual } = await import('../components/houses/RitualProvider');
 

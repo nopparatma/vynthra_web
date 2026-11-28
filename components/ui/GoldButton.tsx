@@ -1,15 +1,15 @@
 import styles from './GoldButton.module.css';
 
 interface Props {
-  label: string;
-  onPressed?: () => void;
+  onClick?: () => void;
+  children: React.ReactNode;
 }
 
 /** The one action that moves the reading forward: solid gold. */
-export default function GoldButton({ label, onPressed }: Props) {
+export default function GoldButton({ onClick, children }: Props) {
   return (
-    <button type="button" className={styles.button} onClick={onPressed}>
-      {label}
+    <button type="button" className={styles.button} onClick={onClick}>
+      {children}
     </button>
   );
 }

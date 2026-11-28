@@ -1,0 +1,38 @@
+.wheel {
+  display: block;
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+  font-family: var(--font-cloud), system-ui, sans-serif;
+}
+
+.ring {
+  fill: #171230;
+  stroke: rgba(233, 209, 139, 0.55);
+  stroke-width: 1;
+}
+
+.disc {
+  fill: #0b0a18;
+  stroke: rgba(233, 209, 139, 0.4);
+  stroke-width: 1;
+}
+
+.spoke {
+  stroke: rgba(233, 209, 139, 0.4);
+  stroke-width: 1;
+}
+
+.number {
+  fill: #f1d98f;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.name {
+  fill: #f4f1ea;
+  font-size: 17px;
+  font-weight: 700;
+}

@@ -1,0 +1,51 @@
+.fan {
+  --w: 100px;
+  --h: 164px;
+  position: relative;
+  width: calc(var(--w) * 2.6);
+  height: calc(var(--h) + 24px);
+  margin: 0 auto;
+}
+
+.medium {
+  --w: 100px;
+  --h: 164px;
+}
+
+.small {
+  --w: 84px;
+  --h: 138px;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  border-radius: 8px;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.middle {
+  z-index: 2;
+  box-shadow:
+    0 0 0 1px rgba(233, 209, 139, 0.5),
+    0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+.left {
+  z-index: 1;
+  top: 14px;
+  transform: translateX(calc(var(--w) * -0.62)) rotate(-14deg);
+}
+
+.right {
+  z-index: 1;
+  top: 14px;
+  transform: translateX(calc(var(--w) * 0.62)) rotate(14deg);
+}

@@ -73,7 +73,7 @@ export default function Reading() {
               <div className={styles.loading} role="alert">
                 การเชื่อมต่อขาดหายไป
                 <div className={styles.retry}>
-                  <GoldButton label="ลองอีกครั้ง" onPressed={() => held.ritual.retry(i)} />
+                  <GoldButton onClick={() => held.ritual.retry(i)}>ลองอีกครั้ง</GoldButton>
                 </div>
               </div>
             ) : html === null ? (
