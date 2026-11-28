@@ -22,10 +22,12 @@ const MEANING = 'ความหมายของไพ่';
 interface Props {
   /** Makes the "บันทึกภาพไพ่ใบนี้" button appear. */
   onSaveImage?: (house: number) => void;
+  /** Shown under that button when the image could not be made. */
+  saveError?: string | null;
 }
 
 /** The reading of one house as an article: the head, what the card says, the card's own meaning, then the way on. */
-export default function ReadingPage({ onSaveImage }: Props) {
+export default function ReadingPage({ onSaveImage, saveError }: Props) {
   const router = useRouter();
   const { n } = useParams<{ n: string }>();
   const held = useRequireRitual();
@@ -121,6 +123,11 @@ export default function ReadingPage({ onSaveImage }: Props) {
               </svg>
               บันทึกภาพไพ่ใบนี้
             </button>
+          )}
+          {onSaveImage && saveError && (
+            <p className={styles.saveError} role="alert">
+              {saveError}
+            </p>
           )}
           {next.kind === 'house' ? (
             <NextHouse
