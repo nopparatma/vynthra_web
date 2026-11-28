@@ -204,6 +204,44 @@ describe('status box', () => {
   });
 });
 
+describe('status box height', () => {
+  const slot = () => host.querySelector('section')!.lastElementChild!;
+
+  it('keeps the story area, empty, once every reading is ready', async () => {
+    use(state({ revealed: 4 }));
+    await show();
+    expect(slot().textContent).toContain('ระหว่างรอ รู้จักไพ่ที่เพิ่งเปิด');
+    use(state({ revealed: 12, phase: 'open', ready: flags([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) }));
+    await show();
+    expect(slot().textContent).toBe('');
+    expect(host.querySelector('section')!.querySelector('h3')).toBeNull();
+  });
+
+  it('keeps the story area while the latest card has no story', async () => {
+    const bare = cards.map((c, i) => (i === 3 ? { ...c, description: undefined } : c));
+    use(state({ cards: bare, revealed: 4 }));
+    await show();
+    expect(slot().textContent).toBe('');
+    expect(host.querySelector('section')!.children.length).toBeGreaterThan(3);
+  });
+
+  it('leaves the story area out when no card has a story at all', async () => {
+    use(state({ cards: cards.map((c) => ({ ...c, description: undefined })), revealed: 4 }));
+    await show();
+    expect(host.querySelector('section')!.querySelector('h3')).toBeNull();
+    expect(host.querySelector('section')!.lastElementChild!.textContent).toContain('ปิดหน้านี้แล้วกลับมาได้');
+  });
+
+  it('puts aria-live on the title and detail only, not on the story', async () => {
+    use(state({ revealed: 4 }));
+    await show();
+    const live = host.querySelector('[aria-live]')!;
+    expect(live.textContent).toContain('กำลังเปิดเรือนที่ 5');
+    expect(live.textContent).not.toContain('ระหว่างรอ');
+    expect(host.querySelector('section')!.hasAttribute('aria-live')).toBe(false);
+  });
+});
+
 describe('flip animation', () => {
   const flipping = (i: number) => tile(i).querySelector('[data-flip]') !== null;
 
@@ -224,5 +262,17 @@ describe('flip animation', () => {
     await show();
     expect(flipping(0)).toBe(false);
     expect(flipping(1)).toBe(false);
+  });
+
+  it('flips again in a later ritual that draws the same card into the same house', async () => {
+    use(state({ revealed: 1, ready: flags([0]) }));
+    await show();
+    expect(flipping(0)).toBe(true);
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    const other = cards.map((c, i) => (i === 5 ? { ...c, _id: `other${run}` } : c));
+    use(state({ cards: other, revealed: 1, ready: flags([0]) }));
+    await show();
+    expect(flipping(0)).toBe(true);
   });
 });

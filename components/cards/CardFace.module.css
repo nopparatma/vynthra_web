@@ -33,7 +33,18 @@
   max-width: 100%;
   color: #14122b;
   font-weight: 700;
-  font-size: max(12px, 15cqw);
+  font-size: clamp(12px, 15cqw, 16px);
   line-height: 1.25;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+@container (max-width: 70px) {
+  .name {
+    display: none;
+  }
 }

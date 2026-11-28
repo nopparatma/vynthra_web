@@ -109,13 +109,16 @@ button.tile {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   min-height: 28px;
-  padding: 0 10px;
+  max-width: 100%;
+  padding: 2px 8px;
   border-radius: 14px;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.3;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .labelReady {
@@ -137,6 +140,7 @@ button.tile {
 }
 
 .labelRetry {
+  padding: 2px 4px;
   border: 1px solid rgba(233, 209, 139, 0.6);
   background: transparent;
   color: #fbefc4;

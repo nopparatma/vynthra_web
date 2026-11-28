@@ -8,11 +8,14 @@ export default function SpreadStatus({ state }: { state: RitualState }) {
   const storyTitle = story?.category?.th;
   const storyBody = story?.content?.th;
   const hasStory = Boolean(storyTitle || storyBody);
+  const couldHaveStory = state.cards.some((c) => c?.description?.[0]?.category?.th || c?.description?.[0]?.content?.th);
 
   return (
-    <section className={styles.box} aria-live="polite">
-      <h2 className={styles.title}>{status.title}</h2>
-      {status.detail && <p className={styles.detail}>{status.detail}</p>}
+    <section className={styles.box}>
+      <div aria-live="polite">
+        <h2 className={styles.title}>{status.title}</h2>
+        <p className={styles.detail}>{status.detail}</p>
+      </div>
       {!status.allFailed && (
         <div
           className={styles.track}
@@ -26,11 +29,15 @@ export default function SpreadStatus({ state }: { state: RitualState }) {
         </div>
       )}
       <p className={styles.stay}>ปิดหน้านี้แล้วกลับมาได้ ไพ่ของคุณยังอยู่ครบ</p>
-      {hasStory && (
-        <div className={styles.story}>
-          <p className={styles.storyLead}>ระหว่างรอ รู้จักไพ่ที่เพิ่งเปิด</p>
-          {storyTitle && <h3 className={styles.storyTitle}>{storyTitle}</h3>}
-          {storyBody && <p className={styles.storyBody}>{storyBody}</p>}
+      {couldHaveStory && (
+        <div className={styles.slot}>
+          {hasStory && (
+            <div className={styles.story}>
+              <p className={styles.storyLead}>ระหว่างรอ รู้จักไพ่ที่เพิ่งเปิด</p>
+              {storyTitle && <h3 className={styles.storyTitle}>{storyTitle}</h3>}
+              {storyBody && <p className={styles.storyBody}>{storyBody}</p>}
+            </div>
+          )}
         </div>
       )}
     </section>

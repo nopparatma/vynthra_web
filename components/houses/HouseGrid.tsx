@@ -31,7 +31,7 @@ function Tile({ state, house, onRetry }: TileProps) {
   const kind = tileKind(state, house);
   const card = state.cards[house];
   const faceUp = kind !== 'down' && kind !== 'turning';
-  const key = `${card?._id}_${state.positions[house]?._id}`;
+  const key = `${state.cards.map((c) => c?._id).join(',')}_${card?._id}_${state.positions[house]?._id}`;
   const [flip, setFlip] = useState(false);
 
   useLayoutEffect(() => {
