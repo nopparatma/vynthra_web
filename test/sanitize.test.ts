@@ -21,4 +21,8 @@ describe('sanitizeReading', () => {
   it('keeps div.header so CSS can hide it', () => {
     expect(sanitizeReading('<div class="header">x</div>')).toBe('<div class="header">x</div>');
   });
+
+  it('keeps class lead and drops handlers and scripts around it', () => {
+    expect(sanitizeReading('<p class="lead" onclick="x()">ก</p><script>1</script>')).toBe('<p class="lead">ก</p>');
+  });
 });
