@@ -91,6 +91,28 @@ describe('who may see it', () => {
     expect(replace).toHaveBeenCalledWith('/houses/spread');
   });
 
+  it('stays while other cards are still turning, and says it is reading when its text is not ready', async () => {
+    use(state({ phase: 'revealing', revealed: 6, ready: flags([]) }));
+    await show();
+    expect(replace).not.toHaveBeenCalled();
+    expect(text()).toContain('กำลังอ่านไพ่ของคุณ');
+  });
+
+  it('shows the reading of a face-up house while the phase is still revealing', async () => {
+    use(state({ phase: 'revealing', revealed: 6 }), { 2: '<p>ข้อความ</p>' });
+    await show();
+    expect(replace).not.toHaveBeenCalled();
+    expect(text()).toContain('ข้อความ');
+    expect(markRead).toHaveBeenCalledWith(2);
+  });
+
+  it('sends a house that is still face down to the spread while revealing', async () => {
+    param = '9';
+    use(state({ phase: 'revealing', revealed: 6 }));
+    await show();
+    expect(replace).toHaveBeenCalledWith('/houses/spread');
+  });
+
   it('stays when the house is face up', async () => {
     use(state(), { 2: '<p>ข้อความ</p>' });
     await show();

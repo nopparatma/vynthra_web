@@ -32,8 +32,7 @@ export default function ReadingPage({ onSaveImage, saveError }: Props) {
   const { n } = useParams<{ n: string }>();
   const held = useRequireRitual();
   const i = parseHouseNumber(n ?? '');
-  const open = held !== null && held.state.phase === 'open';
-  const valid = i !== null && (held === null || (open && isRevealed(held.state, i)));
+  const valid = i !== null && (held === null || isRevealed(held.state, i));
 
   useEffect(() => {
     if (!valid) router.replace('/houses/spread');
@@ -45,7 +44,7 @@ export default function ReadingPage({ onSaveImage, saveError }: Props) {
   }, [i]);
 
   const ritual = held?.ritual;
-  const shown = valid && open && i !== null;
+  const shown = valid && held !== null && i !== null;
   // read after the state arrives: after a reload the text is null until the cache lookup resolves
   const text = shown && ritual ? ritual.reading(i) : null;
   const parts = useMemo(() => {

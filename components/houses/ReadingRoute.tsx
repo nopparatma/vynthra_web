@@ -22,7 +22,7 @@ export default function ReadingRoute() {
   const i = parseHouseNumber(n ?? '');
 
   const spec =
-    ritual && state && i !== null && state.phase === 'open' && isRevealed(state, i) && state.ready[i]
+    ritual && state && i !== null && isRevealed(state, i) && state.ready[i]
       ? singleSpec(state, i, leadTextOf(ritual.reading(i)), host)
       : null;
   const { run, error, reset } = useShareImage(spec);

@@ -93,3 +93,10 @@ it('does not draw ahead while the reading is not ready', async () => {
   await act(async () => root.render(<ReadingRoute />));
   expect(renderShareImage).not.toHaveBeenCalled();
 });
+
+it('draws the picture for a face-up house while other cards are still turning', async () => {
+  renderShareImage.mockResolvedValue(new Blob(['x']));
+  current.state = { ...current.state, phase: 'revealing', revealed: 6 };
+  await act(async () => root.render(<ReadingRoute />));
+  expect(renderShareImage).toHaveBeenCalledTimes(1);
+});
