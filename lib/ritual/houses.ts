@@ -39,3 +39,11 @@ export function parseHouseNumber(raw: string): number | null {
   const n = Number(raw);
   return n >= 1 && n <= HOUSE_COUNT ? n - 1 : null;
 }
+
+const READING_PATH = /^\/houses\/reading\/([^/]+)\/?$/;
+
+export function readingHouseFromPath(pathname: string): { onRoute: boolean; index: number | null } {
+  const match = READING_PATH.exec(pathname);
+  if (!match) return { onRoute: false, index: null };
+  return { onRoute: true, index: parseHouseNumber(match[1]) };
+}

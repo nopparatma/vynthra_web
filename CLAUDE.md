@@ -134,6 +134,9 @@ Spec: `docs/superpowers/specs/2026-11-29-vynthra-web-redesign-design.md` (ตั
   ซึ่งส่งกลับไปหน้าแรกเมื่อไม่มีพิธี
 - **หน้าถูกซ่อนด้วย `<Activity>` ไม่ได้ unmount** (`cacheComponents` เปิดอยู่) state ของหน้าที่ต้องเริ่มสะอาดเมื่อกลับมา
   (เช่น หน้าตั้งจิต: ความคืบหน้าของการกดค้างและชิปที่เลือก) ต้อง reset ใน cleanup ของ `useLayoutEffect`
+- **ห้ามอ่านเลขเรือนจาก `useParams()`** บน Vercel การกดลิงก์ไป `/houses/reading/N` ได้โครงหน้าที่ build ไว้ล่วงหน้ามาก่อน
+  ซึ่งค่า `n` ยังเป็นตัวแทน (`%%drp:n:…%%`) ให้ใช้ `readingHouseFromPath(usePathname())` จาก `lib/ritual/houses.ts`
+  อาการนี้ไม่เกิดกับ `next start` ในเครื่อง ต้องลองบน dev
 
 ### ค่าคงที่ (`lib/ritual/constants.ts`)
 

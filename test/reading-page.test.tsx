@@ -9,12 +9,14 @@ const retry = vi.fn();
 const markRead = vi.fn();
 const replace = vi.fn();
 let param = '3';
+let path: string | null = null;
 let texts: (string | null)[] = [];
 let current: { ritual: { retry: typeof retry; markRead: typeof markRead; reading: (i: number) => string | null }; state: RitualState } | null = null;
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push: vi.fn(), back: vi.fn() }),
-  useParams: () => ({ n: param }),
+  useParams: () => ({ n: '%%drp:n:8cf35460c85f8%%' }),
+  usePathname: () => path ?? `/houses/reading/${param}`,
 }));
 vi.mock('@/components/houses/RitualProvider', () => ({ useRequireRitual: () => current }));
 vi.mock('next/link', () => ({
@@ -66,6 +68,7 @@ beforeEach(() => {
   markRead.mockClear();
   replace.mockClear();
   param = '3';
+  path = null;
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -111,6 +114,13 @@ describe('who may see it', () => {
     use(state({ phase: 'revealing', revealed: 6 }));
     await show();
     expect(replace).toHaveBeenCalledWith('/houses/spread');
+  });
+
+  it('does not redirect once the URL has left the reading route', async () => {
+    path = '/houses/spread';
+    use(state());
+    await show();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('stays when the house is face up', async () => {

@@ -1,10 +1,10 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { leadTextOf } from '@/lib/house-lead';
 import { isRevealed } from '@/lib/ritual/engine';
-import { parseHouseNumber } from '@/lib/ritual/houses';
+import { readingHouseFromPath } from '@/lib/ritual/houses';
 import { singleSpec } from '@/lib/share-image';
 import ReadingPage from './ReadingPage';
 import { useRitual } from './RitualProvider';
@@ -15,10 +15,9 @@ const currentHost = () => location.host;
 const noHost = () => '';
 
 export default function ReadingRoute() {
-  const { n } = useParams<{ n: string }>();
+  const { index: i } = readingHouseFromPath(usePathname());
   const { ritual, state } = useRitual();
   const host = useSyncExternalStore(noSubscribe, currentHost, noHost);
-  const i = parseHouseNumber(n ?? '');
 
   const spec =
     ritual && state && i !== null && isRevealed(state, i) && state.ready[i]

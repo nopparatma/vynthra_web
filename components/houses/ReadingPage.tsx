@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import CardFace from '@/components/cards/CardFace';
 import FramedBox from '@/components/ui/FramedBox';
@@ -10,7 +10,7 @@ import HeroBand from '@/components/ui/HeroBand';
 import SiteNav from '@/components/ui/SiteNav';
 import { splitLead } from '@/lib/reading-lead';
 import { isRevealed } from '@/lib/ritual/engine';
-import { HOUSE_ABOUT, HOUSE_SHORT, parseHouseNumber } from '@/lib/ritual/houses';
+import { HOUSE_ABOUT, HOUSE_SHORT, readingHouseFromPath } from '@/lib/ritual/houses';
 import { nextHouse, readCount } from '@/lib/ritual/view';
 import { sanitizeReading } from '@/lib/sanitize';
 import NextHouse from './NextHouse';
@@ -26,14 +26,13 @@ interface Props {
 
 export default function ReadingPage({ onSaveImage, saveError }: Props) {
   const router = useRouter();
-  const { n } = useParams<{ n: string }>();
+  const { onRoute, index: i } = readingHouseFromPath(usePathname());
   const held = useRequireRitual();
-  const i = parseHouseNumber(n ?? '');
   const valid = i !== null && (held === null || isRevealed(held.state, i));
 
   useEffect(() => {
-    if (!valid) router.replace('/houses/spread');
-  }, [valid, router]);
+    if (onRoute && !valid) router.replace('/houses/spread');
+  }, [onRoute, valid, router]);
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);

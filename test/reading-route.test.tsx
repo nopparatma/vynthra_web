@@ -10,7 +10,8 @@ let current: { ritual: { reading: (i: number) => string | null; retry: () => voi
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
-  useParams: () => ({ n: '3' }),
+  useParams: () => ({ n: '%%drp:n:8cf35460c85f8%%' }),
+  usePathname: () => '/houses/reading/3',
 }));
 vi.mock('@/components/houses/RitualProvider', () => ({
   useRequireRitual: () => current,

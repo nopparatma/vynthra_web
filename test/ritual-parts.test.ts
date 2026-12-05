@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/api';
 import { drawReading } from '../lib/ritual/draw';
 import { fetchReadingWithRetry, ReadingFailed } from '../lib/ritual/fetch-reading';
-import { HOUSE_ABOUT, HOUSE_SHORT, parseHouseNumber, TOPICS } from '../lib/ritual/houses';
+import { HOUSE_ABOUT, HOUSE_SHORT, parseHouseNumber, readingHouseFromPath, TOPICS } from '../lib/ritual/houses';
 import { safeStore, type KeyValueStore } from '../lib/ritual/storage';
 import type { Card, Position } from '../lib/types';
 
@@ -36,6 +36,17 @@ describe('houses', () => {
     expect(parseHouseNumber('1')).toBe(0);
     expect(parseHouseNumber('12')).toBe(11);
     for (const bad of ['0', '13', 'abc', '1.5', '']) expect(parseHouseNumber(bad)).toBeNull();
+  });
+
+  it('readingHouseFromPath', () => {
+    expect(readingHouseFromPath('/houses/reading/1')).toEqual({ onRoute: true, index: 0 });
+    expect(readingHouseFromPath('/houses/reading/12/')).toEqual({ onRoute: true, index: 11 });
+    for (const bad of ['/houses/reading/13', '/houses/reading/abc', '/houses/reading/%25%25drp:n:8cf%25%25']) {
+      expect(readingHouseFromPath(bad)).toEqual({ onRoute: true, index: null });
+    }
+    for (const off of ['/houses/spread', '/houses/reading', '/', '/houses/reading/3/extra']) {
+      expect(readingHouseFromPath(off)).toEqual({ onRoute: false, index: null });
+    }
   });
 });
 
